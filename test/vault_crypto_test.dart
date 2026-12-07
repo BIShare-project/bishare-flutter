@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bishare/core/rust/rust_facade.dart';
+import 'package:bishare/features/vault/data/vault_meta.dart';
 import 'package:bishare/src/rust/api/vault.dart';
 import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter_test/flutter_test.dart';
@@ -151,6 +152,18 @@ void main() {
         objectId: file['objectId'] as String,
         meta: VaultMeta(kind: 'file', name: 'x', parent: null, mtimeMs: 1, size: 1, mime: 'a/b', fileKey: opened.fileKey, hash: null, compression: null),
       ),
+      throwsA(anything),
+    );
+    // A Live Photo half keeps its group through sealing, and through a
+    // rename or move (VaultMetaCodec.copy).
+    final live = VaultMetaCodec.copy(opened, liveGroup: 'abc-123_x');
+    final sealedLive = Rust.vaultSealMeta(metaKey: kMeta, vaultId: vaultId, objectId: file['objectId'] as String, meta: live);
+    final openedLive = Rust.vaultOpenMeta(metaKey: kMeta, vaultId: vaultId, objectId: file['objectId'] as String, encMeta: sealedLive);
+    expect(openedLive.liveGroup, 'abc-123_x');
+    expect(VaultMetaCodec.copy(openedLive, name: 'renamed.heic').liveGroup, 'abc-123_x');
+    expect(opened.liveGroup, isNull, reason: 'the vector file is no Live Photo');
+    expect(
+      () => Rust.vaultSealMeta(metaKey: kMeta, vaultId: vaultId, objectId: file['objectId'] as String, meta: VaultMetaCodec.copy(opened, liveGroup: 'no spaces')),
       throwsA(anything),
     );
     final dm = dir['meta'] as Map<String, dynamic>;

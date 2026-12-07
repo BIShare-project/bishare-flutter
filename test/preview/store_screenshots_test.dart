@@ -423,6 +423,8 @@ class _Library implements PhotoLibrary {
   @override
   Future<({File file, String name})?> original(PhotoAsset asset) async => null;
   @override
+  Future<File?> liveMotion(PhotoAsset asset) async => null;
+  @override
   Future<Uint8List?> thumbnail(PhotoAsset asset, int size) async =>
       _thumb(int.parse(asset.id.substring(1)));
   @override

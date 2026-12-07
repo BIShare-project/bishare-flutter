@@ -407,6 +407,9 @@ pub struct ObjectMeta {
     /// Set when the bytes in the blob were compressed before sealing (files).
     /// `size` and `hash` stay those of the uncompressed file.
     pub compression: Option<Compression>,
+    /// The two files of one Live Photo (its photo and its motion) carry the
+    /// same value, so a reader can put them back together (files).
+    pub live_group: Option<String>,
 }
 
 /// The JSON as written: this key order, nothing else.
@@ -427,6 +430,13 @@ struct MetaWire {
     h: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     z: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    lg: Option<String>,
+}
+
+/// A Live Photo group: 1 to 64 of `A-Z a-z 0-9 - _`.
+fn is_live_group(g: &str) -> bool {
+    (1..=64).contains(&g.len()) && g.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
 fn bad(why: &str) -> VaultError {
@@ -459,6 +469,11 @@ impl ObjectMeta {
             if self.hash.is_none() {
                 return Err(bad("file without hash"));
             }
+            if let Some(g) = &self.live_group {
+                if !is_live_group(g) {
+                    return Err(bad("bad live group"));
+                }
+            }
         }
         Ok(())
     }
@@ -479,6 +494,7 @@ impl ObjectMeta {
             fk: if file { self.file_key.map(|k| b64u(&k)) } else { None },
             h: if file { self.hash.map(|h| b64u(&h)) } else { None },
             z: if file { self.compression.map(|c| c.wire().to_string()) } else { None },
+            lg: if file { self.live_group.clone() } else { None },
         };
         serde_json::to_string(&wire).map_err(|e| bad(&e.to_string()))
     }
@@ -527,6 +543,9 @@ impl ObjectMeta {
             file_key: if file { key32(wire.fk, "file key")? } else { None },
             hash: if file { key32(wire.h, "hash")? } else { None },
             compression,
+            // A group that does not parse is dropped, not refused: the file
+            // still opens, only the pairing is lost.
+            live_group: if file { wire.lg.filter(|g| is_live_group(g)) } else { None },
         };
         meta.validate()?;
         Ok(meta)
@@ -1220,6 +1239,7 @@ mod tests {
             file_key: Some(i.file_key),
             hash: Some(Sha256::digest(&i.plaintext).into()),
             compression: None,
+            live_group: None,
         }
     }
 
@@ -1240,6 +1260,7 @@ mod tests {
             file_key: Some(seq(0x88)),
             hash: Some(Sha256::digest(&plain).into()),
             compression: Some(Compression::Deflate),
+            live_group: None,
         }
     }
 
@@ -1254,6 +1275,7 @@ mod tests {
             file_key: None,
             hash: None,
             compression: None,
+            live_group: None,
         }
     }
 
@@ -1635,6 +1657,18 @@ mod tests {
         // Readers ignore unknown keys and file-only keys on a folder.
         let lenient = r#"{"v":1,"k":"dir","n":"x","p":null,"m":1,"s":5,"zzz":true}"#;
         assert_eq!(ObjectMeta::from_json(lenient).unwrap(), ObjectMeta { name: "x".into(), mtime_ms: 1, ..dir_meta() });
+        // A Live Photo half: `lg` after everything else, read back as written.
+        let live = ObjectMeta { live_group: Some("3f2a-Live_1".into()), ..file_meta(&i) };
+        let live_json = live.to_json().unwrap();
+        assert!(live_json.ends_with(r#","lg":"3f2a-Live_1"}"#));
+        assert_eq!(ObjectMeta::from_json(&live_json).unwrap(), live);
+        // A writer refuses a bad group; a reader drops it and keeps the file.
+        assert!(ObjectMeta { live_group: Some("a b".into()), ..file_meta(&i) }.to_json().is_err());
+        assert!(ObjectMeta { live_group: Some(String::new()), ..file_meta(&i) }.to_json().is_err());
+        let odd = format!(r#"{},"lg":"no spaces allowed"}}"#, &json[..json.len() - 1]);
+        assert_eq!(ObjectMeta::from_json(&odd).unwrap().live_group, None);
+        // A folder never carries one.
+        assert_eq!(dir_meta().to_json().unwrap(), ObjectMeta { live_group: Some("g".into()), ..dir_meta() }.to_json().unwrap());
         for bad_json in [
             r#"{"v":2,"k":"dir","n":"x","p":null,"m":1}"#,
             r#"{"v":1,"k":"link","n":"x","p":null,"m":1}"#,

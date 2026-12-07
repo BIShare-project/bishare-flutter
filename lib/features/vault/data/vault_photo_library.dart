@@ -24,6 +24,8 @@ class PhotoAsset {
     required this.taken,
     this.durationS = 0,
     this.handle,
+    this.live = false,
+    this.modified,
   });
 
   /// The library's own id for it (stable across launches on one device).
@@ -34,6 +36,12 @@ class PhotoAsset {
 
   /// The platform object behind it, kept so thumbnails need no lookup.
   final Object? handle;
+
+  /// An iPhone Live Photo: a photo with its motion (a short video) beside it.
+  final bool live;
+
+  /// When the library last saw the file change, if it says.
+  final DateTime? modified;
 }
 
 /// The device's photo library as Drive's photo backup needs it (drive-plan.md
@@ -54,6 +62,10 @@ abstract class PhotoLibrary {
   /// The asset itself as a file, and the name the library gives it. Null when
   /// it cannot be had (gone, or still in iCloud with no network).
   Future<({File file, String name})?> original(PhotoAsset asset);
+
+  /// The motion of a Live Photo, the original video unchanged. Null for
+  /// anything else, or when it cannot be had.
+  Future<File?> liveMotion(PhotoAsset asset);
 
   /// A square thumbnail of about [size] pixels, JPEG.
   Future<Uint8List?> thumbnail(PhotoAsset asset, int size);
@@ -84,16 +96,26 @@ class DevicePhotoLibrary implements PhotoLibrary {
   @override
   bool get available => !kIsWeb && (Platform.isIOS || Platform.isAndroid);
 
+  /// Without ACCESS_MEDIA_LOCATION Android strips the GPS position from
+  /// every photo the app reads, and the Drive would keep photos without
+  /// their place (the Send tab asks the same).
+  static const _option = PermissionRequestOption(
+    androidPermission: AndroidPermission(
+      type: RequestType.common,
+      mediaLocation: true,
+    ),
+  );
+
   @override
   Future<PhotoAccess> access({bool ask = false}) async {
     if (!available) return PhotoAccess.none;
     final PermissionState state;
     if (ask) {
-      state = await PhotoManager.requestPermissionExtend();
-    } else {
-      state = await PhotoManager.getPermissionState(
-        requestOption: const PermissionRequestOption(),
+      state = await PhotoManager.requestPermissionExtend(
+        requestOption: _option,
       );
+    } else {
+      state = await PhotoManager.getPermissionState(requestOption: _option);
     }
     return switch (state) {
       PermissionState.authorized => PhotoAccess.full,
@@ -102,10 +124,23 @@ class DevicePhotoLibrary implements PhotoLibrary {
     };
   }
 
+  /// Newest first, and every date: without orders MediaStore hands the
+  /// photos over in its own order (the gallery then did not start at the
+  /// latest photo), and photo_manager's default date filter ends at the
+  /// moment the album was first read, which left out every photo taken
+  /// after it while the album was kept.
+  static final _newestFirst = FilterOptionGroup(
+    orders: [const OrderOption(type: OrderOptionType.createDate, asc: false)],
+    createTimeCond: DateTimeCond.def().copyWith(ignore: true),
+  );
+
   Future<AssetPathEntity?> _path() async {
     final cached = _all;
     if (cached != null) return cached;
-    final paths = await PhotoManager.getAssetPathList(onlyAll: true);
+    final paths = await PhotoManager.getAssetPathList(
+      onlyAll: true,
+      filterOption: _newestFirst,
+    );
     return _all = paths.firstOrNull;
   }
 
@@ -126,6 +161,8 @@ class DevicePhotoLibrary implements PhotoLibrary {
             taken: a.createDateTime,
             durationS: a.duration,
             handle: a,
+            live: a.isLivePhoto,
+            modified: a.modifiedDateTime,
           ),
     ];
   }
@@ -146,6 +183,20 @@ class DevicePhotoLibrary implements PhotoLibrary {
       file: file,
       name: title.isEmpty ? file.uri.pathSegments.last : title,
     );
+  }
+
+  @override
+  Future<File?> liveMotion(PhotoAsset asset) async {
+    if (!asset.live) return null;
+    try {
+      final e = await _entity(asset);
+      final f = await e?.originFileWithSubtype;
+      if (f == null || !await f.exists()) return null;
+      return f;
+    } on Object catch (e) {
+      debugPrint('[vault] Live Photo motion: $e');
+      return null;
+    }
   }
 
   @override

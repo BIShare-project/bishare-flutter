@@ -43,6 +43,9 @@ class VaultSync extends ChangeNotifier {
   /// restart of the app, and goes on where it stopped).
   static const _kFull = 'fullListing';
 
+  /// Set once the Live Photo groups of an older index were read.
+  static const _kLiveGroups = 'liveGroupsRead';
+
   Future<void>? _pulling;
   bool _again = false;
   bool _running = false;
@@ -105,6 +108,7 @@ class VaultSync extends ChangeNotifier {
       await _dao.setStateValue(_kVault, vaultId);
     }
     final metaKey = Rust.vaultMetaKey(vk);
+    await _backfillLiveGroups(vaultId, metaKey);
     var since = int.tryParse(await _dao.stateValue(_kSeq) ?? '') ?? 0;
     var full = since == 0 || await _dao.stateValue(_kFull) == '1';
     var startedOver = false;
@@ -158,6 +162,28 @@ class VaultSync extends ChangeNotifier {
     if (rows.isNotEmpty) await _dao.upsertObjects(rows);
   }
 
+  /// Once per device: the Live Photo group of photos and videos indexed
+  /// before the index kept it (schemaVersion 8). Read from the sealed
+  /// metadata already on this device; nothing is fetched.
+  Future<void> _backfillLiveGroups(String vaultId, Uint8List metaKey) async {
+    if (await _dao.stateValue(_kLiveGroups) == '1') return;
+    for (final o in await _dao.mediaFiles()) {
+      if (o.liveGroup != null) continue;
+      try {
+        final g = Rust.vaultOpenMeta(
+          metaKey: metaKey,
+          vaultId: vaultId,
+          objectId: o.id,
+          encMeta: o.encMeta,
+        ).liveGroup;
+        if (g != null) await _dao.setLiveGroup(o.id, g);
+      } on Object {
+        // Did not open: the next pull drops or replaces the row.
+      }
+    }
+    await _dao.setStateValue(_kLiveGroups, '1');
+  }
+
   /// The index row for one change, or null when its metadata does not open.
   @visibleForTesting
   static VaultObjectsCompanion? openRow(
@@ -191,6 +217,7 @@ class VaultSync extends ChangeNotifier {
         createdAt: o.createdAt,
         trashedAt: Value(o.trashedAt),
         encMeta: o.encMeta!,
+        liveGroup: Value(m.liveGroup),
       );
     } on Object catch (e) {
       debugPrint('[vault] metadata of ${o.id} does not open: $e');

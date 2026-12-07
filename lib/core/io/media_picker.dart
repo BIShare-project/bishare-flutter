@@ -9,7 +9,9 @@ import 'package:image_picker_platform_interface/image_picker_platform_interface.
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import '../storage/android_downloads_channel.dart';
 import '../storage/vault_tables.dart';
+import 'preserve_mtime.dart';
 
 /// Removes the photo copies that iOS builds up to 2.6.3 left behind.
 ///
@@ -52,6 +54,27 @@ Future<void> sweepLegacyPickedImages(VaultDao dao) async {
 /// Returns local paths (empty when the user cancels). On Android the Photo
 /// Picker hands back copies in the app's cache, the same as the document
 /// picker did, so callers treat the paths exactly as before.
+/// The Photo Picker hands over a copy without the GPS position, dated "now",
+/// sometimes with another extension ("IMG_1.jpeg" for "IMG_1.jpg"): put the
+/// original's bytes back where the app may read them, and its own name and
+/// date. The copy sits alone in a folder of its own, so the name is free.
+Future<String> _asOriginal(String path) async {
+  final original = await AndroidDownloadsPath.originalMedia(path);
+  if (original == null) return path;
+  var file = File(path);
+  if (original.name != p.basename(path) &&
+      !original.name.contains('/') &&
+      !original.name.contains('\\')) {
+    try {
+      file = await file.rename(p.join(p.dirname(path), original.name));
+    } on FileSystemException {
+      // Keep the picker's name.
+    }
+  }
+  await applyReceivedMtime(file, original.mtimeMs);
+  return file.path;
+}
+
 Future<List<String>> pickMediaPaths({bool allowMultiple = true}) async {
   if (Platform.isAndroid) {
     final impl = ImagePickerPlatform.instance;
@@ -60,12 +83,10 @@ Future<List<String>> pickMediaPaths({bool allowMultiple = true}) async {
     // Google Play services; older devices fall back to the system chooser.
     if (impl is ImagePickerAndroid) impl.useAndroidPhotoPicker = true;
     final picker = ImagePicker();
-    if (allowMultiple) {
-      final files = await picker.pickMultipleMedia();
-      return [for (final f in files) f.path];
-    }
-    final file = await picker.pickMedia();
-    return file == null ? const [] : [file.path];
+    final paths = allowMultiple
+        ? [for (final f in await picker.pickMultipleMedia()) f.path]
+        : [?(await picker.pickMedia())?.path];
+    return [for (final path in paths) await _asOriginal(path)];
   }
   // iOS: `current` hands over the original (HEIC/HEVC, EXIF intact) instead
   // of letting the system transcode, and unordered selection keeps

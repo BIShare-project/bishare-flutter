@@ -41,6 +41,30 @@ class AndroidDownloadsPath {
     }
   }
 
+  /// A photo or video the Photo Picker copied to [path]: the original's
+  /// untouched bytes (GPS kept) put over the copy when the app may read them,
+  /// and the original's file name and modification time (Unix ms, 0 when
+  /// unknown). Null when the original cannot be found. See `originalMedia`
+  /// in MainActivity.kt.
+  static Future<({String name, int mtimeMs})?> originalMedia(
+    String path,
+  ) async {
+    if (!Platform.isAndroid) return null;
+    try {
+      final r = await _channel.invokeMapMethod<String, Object?>(
+        'originalMedia',
+        {'path': path},
+      );
+      final name = r?['name'];
+      if (name is! String || name.isEmpty) return null;
+      return (name: name, mtimeMs: (r?['mtime'] as num?)?.toInt() ?? 0);
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
   /// Puts received files into MediaStore (or takes deleted ones out), so the
   /// gallery shows them where they were saved. Returns how many are indexed;
   /// 0 on other platforms or when the channel fails.

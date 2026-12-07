@@ -106,6 +106,30 @@ class MainActivity : FlutterActivity() {
                     val uri = call.argument<String>("uri")?.let { Uri.parse(it) }
                     result.success(uri?.let { lastModifiedOf(it) })
                 }
+                // A photo or video picked with the Photo Picker arrives as a
+                // copy with its GPS position taken out and stamped "now". Find
+                // the original in MediaStore (same base name, same size), put
+                // its untouched bytes over the copy when this app may read
+                // them (All files access, or ACCESS_MEDIA_LOCATION), and
+                // return its file name and modification time (Unix ms) for
+                // Dart to put on the copy. Null when there is no single match.
+                "originalMedia" -> {
+                    val path = call.argument<String>("path")
+                    if (path == null) {
+                        result.success(null)
+                    } else {
+                        val main = Handler(Looper.getMainLooper())
+                        Thread {
+                            val ms = try {
+                                originalMedia(File(path))
+                            } catch (e: Exception) {
+                                android.util.Log.w("BIShare", "originalMedia: $e")
+                                null
+                            }
+                            main.post { result.success(ms) }
+                        }.start()
+                    }
+                }
                 // Received photos and videos into MediaStore, so the gallery
                 // and the Send tab's Photos list show them where they were
                 // saved (no copy). A path that no longer exists is taken out.
@@ -565,6 +589,70 @@ class MainActivity : FlutterActivity() {
             if (idx >= 0 && c.moveToFirst()) name = c.getString(idx)
         }
         return name
+    }
+
+    private fun originalMedia(copy: File): Map<String, Any>? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !copy.exists()) return null
+        val size = copy.length()
+        val base = copy.nameWithoutExtension
+        data class Hit(val uri: Uri, val name: String, val path: String?, val modifiedS: Long)
+        val hits = mutableListOf<Hit>()
+        for (collection in listOf(
+            android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+        )) {
+            contentResolver.query(
+                collection,
+                arrayOf(
+                    android.provider.BaseColumns._ID,
+                    android.provider.MediaStore.MediaColumns.DISPLAY_NAME,
+                    android.provider.MediaStore.MediaColumns.DATE_MODIFIED,
+                    android.provider.MediaStore.MediaColumns.DATA,
+                ),
+                "${android.provider.MediaStore.MediaColumns.SIZE} = ?",
+                arrayOf(size.toString()),
+                null,
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    val name = c.getString(1) ?: continue
+                    if (name.substringBeforeLast('.') != base) continue
+                    hits.add(
+                        Hit(
+                            android.content.ContentUris.withAppendedId(collection, c.getLong(0)),
+                            name,
+                            c.getString(3),
+                            c.getLong(2),
+                        ),
+                    )
+                }
+            }
+        }
+        // Two different files with one name and size: no way to tell.
+        val hit = hits.singleOrNull() ?: return null
+        val raw = hit.path?.let { File(it) }?.takeIf {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                Environment.isExternalStorageManager() && it.canRead()
+        }
+        val located = checkSelfPermission(android.Manifest.permission.ACCESS_MEDIA_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val input = when {
+            raw != null -> raw.inputStream()
+            located -> contentResolver.openInputStream(
+                android.provider.MediaStore.setRequireOriginal(hit.uri),
+            )
+            else -> null
+        }
+        if (input != null) {
+            val tmp = File(copy.parentFile, ".${copy.name}.original")
+            input.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+            if (tmp.length() == size) {
+                if (!tmp.renameTo(copy)) tmp.delete()
+            } else {
+                tmp.delete()
+            }
+        }
+        val ms = raw?.lastModified()?.takeIf { it > 0 } ?: (hit.modifiedS * 1000)
+        return mapOf("name" to hit.name, "mtime" to ms)
     }
 
     private fun lastModifiedOf(uri: Uri): Long? {

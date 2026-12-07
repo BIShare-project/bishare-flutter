@@ -28,9 +28,12 @@ class _Library implements PhotoLibrary {
   @override
   Future<void> clearExports() async {}
 
-  _Library(this.files, {this.exportDir});
+  _Library(this.files, {this.exportDir, this.motions = const {}});
 
   final List<File> files;
+
+  /// Live Photos: the motion of the asset at each index.
+  final Map<int, File> motions;
 
   /// Set: [original] hands out a fresh copy here each time, as iOS exports.
   final Directory? exportDir;
@@ -41,7 +44,12 @@ class _Library implements PhotoLibrary {
 
   List<PhotoAsset> get assets => [
     for (var i = 0; i < files.length; i++)
-      PhotoAsset(id: 'a$i', video: false, taken: DateTime(2026, 10, 1, 12, i)),
+      PhotoAsset(
+        id: 'a$i',
+        video: false,
+        taken: DateTime(2026, 10, 1, 12, i),
+        live: motions.containsKey(i),
+      ),
   ];
 
   @override
@@ -65,6 +73,10 @@ class _Library implements PhotoLibrary {
     final copy = await f.copy('${dir.path}/${asset.id}-${_exports++}.jpg');
     return (file: copy, name: f.uri.pathSegments.last);
   }
+
+  @override
+  Future<File?> liveMotion(PhotoAsset asset) async =>
+      motions[int.parse(asset.id.substring(1))];
 
   @override
   Future<Uint8List?> thumbnail(PhotoAsset asset, int size) async => null;
@@ -121,6 +133,7 @@ void main() {
         assetId: any(named: 'assetId'),
         name: any(named: 'name'),
         parent: any(named: 'parent'),
+        liveGroup: any(named: 'liveGroup'),
       ),
     ).thenAnswer((i) async {
       final now = DateTime.now().millisecondsSinceEpoch;
@@ -136,9 +149,13 @@ void main() {
           createdAt: now,
           updatedAt: now,
           assetId: Value(i.namedArguments[#assetId] as String),
+          liveGroup: Value(i.namedArguments[#liveGroup] as String?),
         ),
       );
     });
+    when(
+      () => files.setLiveGroup(any(), any()),
+    ).thenAnswer((_) async {});
   });
 
   tearDown(() async {
@@ -202,6 +219,80 @@ void main() {
     final captured = verify(() => uploader.mayStart = captureAny()).captured;
     return captured.last as Future<bool> Function(VaultTransfer);
   }
+
+  group('Live Photos', () {
+    test('the photo and its motion go up as a pair: one name, one group', () async {
+      final library = _Library(
+        [photo('IMG_0001.HEIC', 'still')],
+        motions: {0: photo('motion.mov', 'motion')},
+      );
+      await prefs.setBool('vault.photoBackup', true);
+      final b = make(library);
+      await b.start();
+      await b.scan();
+
+      final g = VaultPhotoBackup.liveGroupFor('a0');
+      expect(g, matches(RegExp(r'^[0-9a-f]{32}$')));
+      final queue = await dao.pendingTransfers();
+      expect(
+        {for (final t in queue) t.assetId: (t.name, t.liveGroup)},
+        {
+          'a0': ('IMG_0001.HEIC', g),
+          'a0#motion': ('IMG_0001.MOV', g),
+        },
+      );
+      // Queued: a second round sends neither again.
+      await b.scan();
+      expect(await dao.pendingTransfers(), hasLength(2));
+    });
+
+    test('a photo already in the Drive gets its motion, and learns the group',
+        () async {
+      final library = _Library(
+        [photo('IMG_0002.HEIC', 'still')],
+        motions: {0: photo('motion.mov', 'motion')},
+      );
+      await driveHas('x', 'still');
+      await prefs.setBool('vault.photoBackup', true);
+      final b = make(library);
+      await b.start();
+      await b.scan();
+
+      final g = VaultPhotoBackup.liveGroupFor('a0');
+      expect(await dao.backedUpAssetIds(), {'a0'});
+      verify(() => files.setLiveGroup('x', g)).called(1);
+      final queue = await dao.pendingTransfers();
+      expect(queue.single.assetId, 'a0#motion');
+      expect(queue.single.name, 'x.MOV');
+      expect(queue.single.liveGroup, g);
+    });
+
+    test('nothing more once both halves are in the Drive', () async {
+      final library = _Library(
+        [photo('IMG_0003.HEIC', 'still')],
+        motions: {0: photo('motion.mov', 'motion')},
+      );
+      await driveHas('x', 'still');
+      await driveHas('y', 'motion');
+      await prefs.setBool('vault.photoBackup', true);
+      final b = make(library);
+      await b.start();
+      await b.scan();
+      expect(await dao.backedUpAssetIds(), {'a0', 'a0#motion'});
+      expect(await dao.pendingTransfers(), isEmpty);
+      verifyNever(
+        () => uploader.enqueueAsset(
+          any(),
+          assetId: any(named: 'assetId'),
+          name: any(named: 'name'),
+          parent: any(named: 'parent'),
+          liveGroup: any(named: 'liveGroup'),
+        ),
+      );
+      // Both indexed without a group: both learn it.
+      verify(() => files.setLiveGroup(any(), any())).called(2);
+    });
+  });
 
   test('what is in the Drive is marked; the rest is queued once into one '
       'folder', () async {

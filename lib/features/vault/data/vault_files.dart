@@ -39,16 +39,17 @@ class VaultFiles {
   /// Trashed together: within this long of the folder itself.
   static const _sameTrash = 5000;
 
-  Future<String> mkdir(String name, {String? parent}) async {
+  /// A new folder; [mtimeMs] is the date of the folder it stands for, when
+  /// it comes from this device (an uploaded folder keeps its date).
+  Future<String> mkdir(String name, {String? parent, int? mtimeMs}) async {
     final (vaultId, vk) = await _vault();
     _checkName(name);
-    name = await freeName(_dao, parent, name);
     final id = Rust.vaultGenerateObjectId();
     final meta = VaultMeta(
       kind: 'dir',
       name: name,
       parent: parent,
-      mtimeMs: DateTime.now().millisecondsSinceEpoch,
+      mtimeMs: mtimeMs ?? DateTime.now().millisecondsSinceEpoch,
     );
     await _send(vaultId, [
       {
@@ -65,12 +66,26 @@ class VaultFiles {
     final (vaultId, vk) = await _vault();
     _checkName(name);
     final obj = await _object(objectId);
-    if (name.toLowerCase() != obj.name.toLowerCase()) {
-      name = await freeName(_dao, obj.parent, name);
-    }
     final meta = VaultMetaCodec.open(vk, vaultId, objectId, obj.encMeta);
     await _send(vaultId, [
       _metaOp(vaultId, vk, objectId, VaultMetaCodec.copy(meta, name: name)),
+    ]);
+  }
+
+  /// Make file [objectId] one half of the Live Photo [group] (its other
+  /// half went up after it). Nothing changes when it already is.
+  Future<void> setLiveGroup(String objectId, String group) async {
+    final (vaultId, vk) = await _vault();
+    final obj = await _object(objectId);
+    final meta = VaultMetaCodec.open(vk, vaultId, objectId, obj.encMeta);
+    if (meta.liveGroup == group) return;
+    await _send(vaultId, [
+      _metaOp(
+        vaultId,
+        vk,
+        objectId,
+        VaultMetaCodec.copy(meta, liveGroup: group),
+      ),
     ]);
   }
 
@@ -88,24 +103,16 @@ class VaultFiles {
       }
     }
     final ops = <Map<String, dynamic>>[];
-    final taken = <String>{};
     for (final id in ids) {
       final obj = await _object(id);
       if (obj.parent == parent) continue;
       final meta = VaultMetaCodec.open(vk, vaultId, id, obj.encMeta);
-      final name = await freeName(_dao, parent, obj.name, taken: taken);
-      taken.add(name.toLowerCase());
       ops.add(
         _metaOp(
           vaultId,
           vk,
           id,
-          VaultMetaCodec.copy(
-            meta,
-            name: name,
-            parent: parent,
-            root: parent == null,
-          ),
+          VaultMetaCodec.copy(meta, parent: parent, root: parent == null),
         ),
       );
     }
@@ -151,7 +158,8 @@ class VaultFiles {
   /// Copy [ids] into [parent] (null: the top of the Drive). Nothing is sent
   /// again: a copied file is a new object pointing at the same stored bytes
   /// with the same file key, and a folder is copied with everything in it.
-  /// A name already used in the target gets " (1)", " (2)", ….
+  /// A copy keeps its name, except beside its original (copied into the
+  /// same folder), where it gets " (1)", " (2)", … to tell the two apart.
   Future<List<String>> copy(List<String> ids, String? parent) async {
     final (vaultId, vk) = await _vault();
     final ops = <Map<String, dynamic>>[];
@@ -164,7 +172,7 @@ class VaultFiles {
       bool top = false,
     }) async {
       final meta = VaultMetaCodec.open(vk, vaultId, o.id, o.encMeta);
-      final name = top
+      final name = top && into == o.parent
           ? await freeName(_dao, into, o.name, taken: taken)
           : o.name;
       if (top) taken.add(name.toLowerCase());

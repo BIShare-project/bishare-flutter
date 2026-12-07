@@ -112,7 +112,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   /// The ONE incremental upgrade path. Every future schema bump adds its own
   /// `if (from < N)` block below (from < 4, from < 5, …) — never edit or
@@ -163,6 +163,23 @@ class AppDatabase extends _$AppDatabase {
         ).get();
         if (!cols.any((c) => c.read<String>('name') == 'live_group')) {
           await m.addColumn(transferRecords, transferRecords.liveGroup);
+        }
+      }
+      // From 5 on: a database made before 5 got the columns with the
+      // tables in the `from < 5` block.
+      if (from >= 5 && from < 8) {
+        // Live Photos in the Drive (VAULT-SPEC "Live Photos"). Only when
+        // missing, for the same reason as above.
+        for (final (TableInfo<Table, dynamic> table, GeneratedColumn column) in [
+          (vaultObjects, vaultObjects.liveGroup),
+          (vaultTransfers, vaultTransfers.liveGroup),
+        ]) {
+          final cols = await customSelect(
+            "SELECT name FROM pragma_table_info('${table.actualTableName}')",
+          ).get();
+          if (!cols.any((c) => c.read<String>('name') == 'live_group')) {
+            await m.addColumn(table, column);
+          }
         }
       }
     },

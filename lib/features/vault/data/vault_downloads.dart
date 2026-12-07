@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/io/preserve_mtime.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/vault_tables.dart';
 import 'vault_downloader.dart';
@@ -107,6 +108,8 @@ class VaultDownloads extends ChangeNotifier {
       '${into.path}${Platform.pathSeparator}${await _freeDirName(into, safeName(dir.name))}',
     );
     final plan = <(VaultObject, String)>[];
+    // Each folder with its date, stamped once everything inside is written.
+    final folders = <(String, int)>[(root.path, dir.mtime)];
     final seen = <String>{dir.id};
     Future<void> walk(VaultObject d, String path) async {
       // Two siblings can share a name in the Drive; not on disk.
@@ -116,6 +119,7 @@ class VaultDownloads extends ChangeNotifier {
         final name = _unique(safeName(c.name), used);
         final at = '$path${Platform.pathSeparator}$name';
         if (c.kind == 'dir') {
+          folders.add((at, c.mtime));
           await walk(c, at);
         } else {
           plan.add((c, at));
@@ -150,6 +154,15 @@ class VaultDownloads extends ChangeNotifier {
       job.state = job.cancel.isCancelled
           ? VaultJobState.cancelled
           : VaultJobState.done;
+      if (job.state == VaultJobState.done) {
+        // Deepest first: stamping a folder never touches its parent's time.
+        folders.sort((a, b) => b.$1.length.compareTo(a.$1.length));
+        for (final (path, mtime) in folders) {
+          final d = Directory(path);
+          if (!await d.exists()) await d.create(recursive: true);
+          await applyDirectoryMtime(d, mtime);
+        }
+      }
     } on Object catch (e) {
       job
         ..state = job.cancel.isCancelled
@@ -192,15 +205,20 @@ class VaultDownloads extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [name] as a file name on any system: no folder separators, no
-  /// characters Windows refuses, never "." or "..".
-  static String safeName(String name) {
-    final cleaned = name
-        .replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '_')
-        .trim();
-    if (cleaned.isEmpty) return 'file';
+  /// [name] as a file name on this device, changed only as far as its file
+  /// system needs: never a folder separator, NUL, "." or "..". Windows and
+  /// Android's shared storage (FAT rules) also refuse `\ : * ? " < > |` and
+  /// control characters, and Windows drops trailing spaces and dots; macOS,
+  /// iOS and Linux take everything else, so the name stays exactly as it
+  /// was ("Notes: 2026?.txt").
+  static String safeName(String name, {bool? strict}) {
+    final fat = strict ?? (Platform.isWindows || Platform.isAndroid);
+    var cleaned = fat
+        ? name.replaceAll(RegExp(r'[/\\:*?"<>|\x00-\x1f]'), '_').trim()
+        : name.replaceAll(RegExp(r'[/\x00]'), '_');
     if (RegExp(r'^\.+$').hasMatch(cleaned)) return '_';
-    return cleaned;
+    if (fat) cleaned = cleaned.replaceFirst(RegExp(r'[. ]+$'), '');
+    return cleaned.trim().isEmpty ? 'file' : cleaned;
   }
 
   /// [name], or "name (1)", "name (2)", … when [used] has it (any case).

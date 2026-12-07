@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:mime/mime.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../../core/io/preserve_mtime.dart';
 import '../../../core/crypto/bse2.dart';
 import '../../../core/rust/rust_facade.dart';
 import '../../../core/storage/app_database.dart';
@@ -136,8 +137,10 @@ class VaultUploader extends ChangeNotifier {
   static bool _outOfBackups = false;
 
   /// Queue [files] for the folder [parent] (null: the top of the Drive) and
-  /// start the queue. A name already used there (or by a file still in the
-  /// queue for the same folder) gets " (1)", " (2)", …. Returns the queue ids.
+  /// start the queue. Each file keeps its own name exactly, even when the
+  /// folder holds one by that name already (as Google Drive does: two
+  /// different files may share a name; only a download to one folder on a
+  /// disk tells them apart with " (1)"). Returns the queue ids.
   Future<List<int>> enqueue(
     List<File> files, {
     String? parent,
@@ -145,20 +148,11 @@ class VaultUploader extends ChangeNotifier {
   }) async {
     final ids = <int>[];
     final now = DateTime.now().millisecondsSinceEpoch;
-    final taken = {
-      for (final t in await _dao.pendingTransfers())
-        if (t.direction == 'up' && t.parent == parent) t.name.toLowerCase(),
-      for (final o in await _dao.liveChildren(parent)) o.name.toLowerCase(),
-    };
     for (final f in files) {
       final base = f.uri.pathSegments.isEmpty
           ? 'file'
           : f.uri.pathSegments.last;
-      final name = freeNameIn(
-        taken,
-        VaultMetaCodec.validName(base) ? base : 'file',
-      );
-      taken.add(name.toLowerCase());
+      final name = VaultMetaCodec.validName(base) ? base : 'file';
       ids.add(
         await _dao.enqueue(
           VaultTransfersCompanion.insert(
@@ -187,28 +181,22 @@ class VaultUploader extends ChangeNotifier {
     required String assetId,
     required String name,
     String? parent,
+    String? liveGroup,
   }) async {
-    final taken = {
-      for (final t in await _dao.pendingTransfers())
-        if (t.direction == 'up' && t.parent == parent) t.name.toLowerCase(),
-      for (final o in await _dao.liveChildren(parent)) o.name.toLowerCase(),
-    };
     final now = DateTime.now().millisecondsSinceEpoch;
     return _dao.enqueue(
       VaultTransfersCompanion.insert(
         direction: 'up',
         objectId: Rust.vaultGenerateObjectId(),
         parent: Value(parent),
-        name: freeNameIn(
-          taken,
-          VaultMetaCodec.validName(name) ? name : 'photo',
-        ),
+        name: VaultMetaCodec.validName(name) ? name : 'photo',
         localPath: file.path,
         size: await file.length(),
         state: 'queued',
         createdAt: now,
         updatedAt: now,
         assetId: Value(assetId),
+        liveGroup: Value(liveGroup),
       ),
     );
   }
@@ -225,7 +213,11 @@ class VaultUploader extends ChangeNotifier {
     var count = 0;
     Future<void> walk(Directory d, String? into) async {
       final name = d.uri.pathSegments.where((p) => p.isNotEmpty).last;
-      final id = await files.mkdir(name, parent: into);
+      final id = await files.mkdir(
+        name,
+        parent: into,
+        mtimeMs: mtimeOfDirectory(d),
+      );
       final here = <File>[];
       final subdirs = <Directory>[];
       await for (final e in d.list(followLinks: false)) {
@@ -494,6 +486,7 @@ class VaultUploader extends ChangeNotifier {
         fileKey: Rust.vaultGenerateFileKey(),
         hash: snap.hash,
         compression: snap.compressed ? 'deflate' : null,
+        liveGroup: t.liveGroup,
       );
       await _dao.updateTransfer(
         t.id,
@@ -699,6 +692,7 @@ class VaultUploader extends ChangeNotifier {
       fileKey: theirs.fileKey,
       hash: theirs.hash,
       compression: theirs.compression,
+      liveGroup: t.liveGroup,
     );
     final enc = VaultMetaCodec.seal(vk, vaultId, t.objectId, meta);
     final r = await _api.ops(vaultId, [

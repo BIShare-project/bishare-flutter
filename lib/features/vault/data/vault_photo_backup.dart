@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -248,7 +249,14 @@ class VaultPhotoBackup extends ChangeNotifier {
   int? get left {
     final l = _left;
     if (l == null) return null;
-    return max(0, l - _backedNow.difference(_backedAtCount).length);
+    return max(
+      0,
+      l -
+          _backedNow
+              .difference(_backedAtCount)
+              .where((id) => !_isMotionKey(id))
+              .length,
+    );
   }
 
   int? get total => _total;
@@ -374,7 +382,12 @@ class VaultPhotoBackup extends ChangeNotifier {
 
   Future<bool> _mayStart(VaultTransfer t) async {
     final asset = t.assetId;
-    if (asset == null || !wifiOnly || _now.contains(asset)) return true;
+    if (asset == null || !wifiOnly) return true;
+    // A Live Photo's motion goes when its photo does.
+    final photo = _isMotionKey(asset)
+        ? asset.substring(0, asset.length - _motionSuffix.length)
+        : asset;
+    if (_now.contains(photo)) return true;
     return _onWifi();
   }
 
@@ -520,11 +533,17 @@ class VaultPhotoBackup extends ChangeNotifier {
       final assets = await _library.page(page, 500);
       if (assets.isEmpty) break;
       for (final a in assets) {
-        if (backed.contains(a.id)) continue;
+        if (_settled(a, backed)) continue;
         left++;
         final state = uploads[a.id];
-        final busy = state != null && state != 'failed' && state != 'done';
-        final retry = _retries[a.id];
+        final busy =
+            (state != null && state != 'failed' && state != 'done') ||
+            (a.live && _inQueue(uploads[motionKey(a.id)]));
+        // The photo's own retry while it is not in the Drive, else the
+        // motion's (a Live Photo whose photo is there already).
+        final retry = backed.contains(a.id)
+            ? _retries[motionKey(a.id)]
+            : _retries[a.id];
         final resting =
             retry != null && (retry.$1 >= maxTries || retry.$2 > nowMs);
         if (!busy && !resting && todo.length < batch) todo.add(a);
@@ -580,43 +599,167 @@ class VaultPhotoBackup extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The key a Live Photo's motion is tracked under, beside its photo's.
+  static String motionKey(String assetId) => '$assetId$_motionSuffix';
+  static const _motionSuffix = '#motion';
+  static bool _isMotionKey(String id) => id.endsWith(_motionSuffix);
+
+  /// The Live Photo group of an asset: the same on every round, so a photo
+  /// and a motion sent at different times still pair up. 32 hex characters
+  /// (VAULT-SPEC "Live Photos").
+  static String liveGroupFor(String assetId) =>
+      sha256.convert(utf8.encode('bishare-live|$assetId')).toString().substring(0, 32);
+
+  /// Live Photos whose motion could not be had this session: not asked for
+  /// again on every round.
+  final Set<String> _noMotion = {};
+
+  /// Whether [a] needs nothing more: its photo, and for a Live Photo its
+  /// motion too, are in the Drive (or the motion cannot be had).
+  bool _settled(PhotoAsset a, Set<String> backed) {
+    if (!backed.contains(a.id)) return false;
+    if (!a.live || _noMotion.contains(a.id)) return true;
+    final mk = motionKey(a.id);
+    return backed.contains(mk) || (_retries[mk]?.$1 ?? 0) >= maxTries;
+  }
+
   /// Queue [assets], marking those already in the Drive. Returns how many
-  /// went into the upload queue.
+  /// files went into the upload queue (a Live Photo can be two).
   Future<int> _queue(List<PhotoAsset> assets) async {
     // Made (or found) only when a photo is actually sent.
     String? folder;
     var queued = 0;
+    final backed = await _dao.backedUpAssetIds();
+    final hashes = await _dao.watchBackedUpAssets().first;
+    final uploads = await _dao.watchAssetUploads().first;
+    final nowMs = DateTime.now().millisecondsSinceEpoch;
     for (final a in assets) {
       if (_timeUp) break;
-      final got = await _library.original(a);
-      if (got == null) continue;
-      final snap = await VaultFileWork.snapshot(got.file.path);
+      final mk = motionKey(a.id);
+      final retry = _retries[mk];
+      final wantMotion =
+          a.live &&
+          !_noMotion.contains(a.id) &&
+          !backed.contains(mk) &&
+          !_inQueue(uploads[mk]) &&
+          !(retry != null && (retry.$1 >= maxTries || retry.$2 > nowMs));
+      final group = wantMotion ? liveGroupFor(a.id) : null;
+
+      // The photo: in the Drive already, or sent now.
+      VaultObject? stillThere;
+      String? stillName;
+      if (backed.contains(a.id)) {
+        final h = hashes[a.id];
+        stillThere = h == null ? null : await _dao.liveFileWithHash(h);
+        stillName = stillThere?.name;
+      } else {
+        final got = await _library.original(a);
+        if (got == null) continue;
+        final snap = await VaultFileWork.snapshot(got.file.path);
+        final hash = VaultMetaCodec.b64u(snap.hash);
+        final there = await _dao.liveFileWithHash(hash);
+        if (there != null) {
+          await _dao.markAssetBackedUp(a.id, hash, there.id);
+          await _discard(got.file.path);
+          stillThere = there;
+          stillName = there.name;
+        } else {
+          await _stampExport(got.file, a);
+          folder ??= await _folder();
+          final id = await _uploader.enqueueAsset(
+            got.file,
+            assetId: a.id,
+            name: got.name,
+            parent: folder,
+            liveGroup: group,
+          );
+          stillName = (await _dao.transfer(id))?.name ?? got.name;
+          queued++;
+        }
+      }
+      if (!wantMotion) continue;
+
+      // The motion of a Live Photo, under the photo's name (IMG_4821.MOV)
+      // and the same group, so the two come back as one Live Photo.
+      final motion = await _library.liveMotion(a);
+      if (motion == null) {
+        _noMotion.add(a.id);
+        continue;
+      }
+      // A photo that went up before Live Photos were kept learns its group
+      // (the motion keeps the photo's own when it has one).
+      final pair = stillThere?.liveGroup ?? group!;
+      if (stillThere != null && stillThere.liveGroup == null) {
+        try {
+          await _files.setLiveGroup(stillThere.id, pair);
+        } on Object catch (e) {
+          debugPrint('[vault] Live Photo group of ${stillThere.id}: $e');
+        }
+      }
+      final snap = await VaultFileWork.snapshot(motion.path);
       final hash = VaultMetaCodec.b64u(snap.hash);
       final there = await _dao.liveFileWithHash(hash);
       if (there != null) {
-        await _dao.markAssetBackedUp(a.id, hash, there.id);
-        await _discard(got.file.path);
+        await _dao.markAssetBackedUp(mk, hash, there.id);
+        await _discard(motion.path);
+        if (there.liveGroup == null) {
+          try {
+            await _files.setLiveGroup(there.id, pair);
+          } on Object catch (e) {
+            debugPrint('[vault] Live Photo group of ${there.id}: $e');
+          }
+        }
         continue;
       }
-      // An iOS export is a fresh file: give it the time the photo was
-      // taken, which Drive keeps as the file's date.
-      if (Platform.isIOS) {
-        try {
-          await got.file.setLastModified(a.taken);
-        } on Object {
-          // The export's own time, then.
-        }
-      }
+      await _stampExport(motion, a);
       folder ??= await _folder();
       await _uploader.enqueueAsset(
-        got.file,
-        assetId: a.id,
-        name: got.name,
+        motion,
+        assetId: mk,
+        name: _motionName(stillName ?? 'photo', motion.path),
         parent: folder,
+        liveGroup: pair,
       );
       queued++;
     }
     return queued;
+  }
+
+  /// IMG_4821.HEIC → IMG_4821.MOV (the motion's own extension, upper case
+  /// as the iPhone writes it).
+  static String _motionName(String still, String motionPath) {
+    final dot = still.lastIndexOf('.');
+    final stem = dot > 0 ? still.substring(0, dot) : still;
+    final ext = p.extension(motionPath).toUpperCase();
+    return '$stem${ext.isEmpty ? '.MOV' : ext}';
+  }
+
+  /// A library export that is a fresh copy gets the date of the photo, which
+  /// Drive keeps as the file's date: on iOS the time it was taken (every
+  /// export is a copy), on Android its own modification time (Android 10
+  /// hands over a copy; later versions the file itself, never touched).
+  Future<void> _stampExport(File f, PhotoAsset a) async {
+    final DateTime? when;
+    if (Platform.isIOS) {
+      when = a.taken;
+    } else if (Platform.isAndroid && await _isExport(f.path)) {
+      when = a.modified;
+    } else {
+      when = null;
+    }
+    if (when == null) return;
+    try {
+      await f.setLastModified(when);
+    } on Object {
+      // The export's own time, then.
+    }
+  }
+
+  Future<bool> _isExport(String path) async {
+    final dirs = _dirs ??= await _exportDirs().catchError(
+      (Object _) => const <String>[],
+    );
+    return dirs.any((d) => p.isWithin(d, path));
   }
 
   /// Delete library exports whose upload is over (sent, failed, cancelled),
