@@ -107,12 +107,22 @@ void main() {
   });
 
   test('names on disk: no separators, nothing Windows refuses, never "." or ".."', () {
-    expect(VaultDownloads.safeName('..'), '_');
-    expect(VaultDownloads.safeName('.'), '_');
-    expect(VaultDownloads.safeName('a/../b'), 'a_.._b');
-    expect(VaultDownloads.safeName(r'c:\x?*'), 'c__x__');
-    expect(VaultDownloads.safeName('  '), 'file');
-    expect(VaultDownloads.safeName('Report.pdf'), 'Report.pdf');
+    for (final strict in [true, false]) {
+      expect(VaultDownloads.safeName('..', strict: strict), '_');
+      expect(VaultDownloads.safeName('.', strict: strict), '_');
+      expect(VaultDownloads.safeName('a/../b', strict: strict), 'a_.._b');
+      expect(VaultDownloads.safeName('  ', strict: strict), 'file');
+      expect(VaultDownloads.safeName('Report.pdf', strict: strict), 'Report.pdf');
+    }
+    // Windows and Android shared storage: their own rules.
+    expect(VaultDownloads.safeName(r'c:\x?*', strict: true), 'c__x__');
+    expect(VaultDownloads.safeName('notes. ', strict: true), 'notes');
+    // macOS, iOS, Linux: the name exactly as it was.
+    expect(
+      VaultDownloads.safeName('Notes: 2026? <draft>|v2 ', strict: false),
+      'Notes: 2026? <draft>|v2 ',
+    );
+    expect(VaultDownloads.safeName(r'c:\x?*', strict: false), r'c:\x?*');
   });
 
   group('the trash', () {

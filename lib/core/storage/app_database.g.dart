@@ -5561,6 +5561,17 @@ class $VaultObjectsTable extends VaultObjects
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _liveGroupMeta = const VerificationMeta(
+    'liveGroup',
+  );
+  @override
+  late final GeneratedColumn<String> liveGroup = GeneratedColumn<String>(
+    'live_group',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5578,6 +5589,7 @@ class $VaultObjectsTable extends VaultObjects
     createdAt,
     trashedAt,
     encMeta,
+    liveGroup,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5692,6 +5704,12 @@ class $VaultObjectsTable extends VaultObjects
     } else if (isInserting) {
       context.missing(_encMetaMeta);
     }
+    if (data.containsKey('live_group')) {
+      context.handle(
+        _liveGroupMeta,
+        liveGroup.isAcceptableOrUnknown(data['live_group']!, _liveGroupMeta),
+      );
+    }
     return context;
   }
 
@@ -5761,6 +5779,10 @@ class $VaultObjectsTable extends VaultObjects
         DriftSqlType.string,
         data['${effectivePrefix}enc_meta'],
       )!,
+      liveGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}live_group'],
+      ),
     );
   }
 
@@ -5797,6 +5819,10 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
   final int createdAt;
   final int? trashedAt;
   final String encMeta;
+
+  /// The two halves of one Live Photo share this group (sealed `lg`,
+  /// schemaVersion 8).
+  final String? liveGroup;
   const VaultObject({
     required this.id,
     this.parent,
@@ -5813,6 +5839,7 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
     required this.createdAt,
     this.trashedAt,
     required this.encMeta,
+    this.liveGroup,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5846,6 +5873,9 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
       map['trashed_at'] = Variable<int>(trashedAt);
     }
     map['enc_meta'] = Variable<String>(encMeta);
+    if (!nullToAbsent || liveGroup != null) {
+      map['live_group'] = Variable<String>(liveGroup);
+    }
     return map;
   }
 
@@ -5874,6 +5904,9 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
           ? const Value.absent()
           : Value(trashedAt),
       encMeta: Value(encMeta),
+      liveGroup: liveGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(liveGroup),
     );
   }
 
@@ -5898,6 +5931,7 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
       createdAt: serializer.fromJson<int>(json['createdAt']),
       trashedAt: serializer.fromJson<int?>(json['trashedAt']),
       encMeta: serializer.fromJson<String>(json['encMeta']),
+      liveGroup: serializer.fromJson<String?>(json['liveGroup']),
     );
   }
   @override
@@ -5919,6 +5953,7 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
       'createdAt': serializer.toJson<int>(createdAt),
       'trashedAt': serializer.toJson<int?>(trashedAt),
       'encMeta': serializer.toJson<String>(encMeta),
+      'liveGroup': serializer.toJson<String?>(liveGroup),
     };
   }
 
@@ -5938,6 +5973,7 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
     int? createdAt,
     Value<int?> trashedAt = const Value.absent(),
     String? encMeta,
+    Value<String?> liveGroup = const Value.absent(),
   }) => VaultObject(
     id: id ?? this.id,
     parent: parent.present ? parent.value : this.parent,
@@ -5954,6 +5990,7 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
     createdAt: createdAt ?? this.createdAt,
     trashedAt: trashedAt.present ? trashedAt.value : this.trashedAt,
     encMeta: encMeta ?? this.encMeta,
+    liveGroup: liveGroup.present ? liveGroup.value : this.liveGroup,
   );
   VaultObject copyWithCompanion(VaultObjectsCompanion data) {
     return VaultObject(
@@ -5972,6 +6009,7 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       trashedAt: data.trashedAt.present ? data.trashedAt.value : this.trashedAt,
       encMeta: data.encMeta.present ? data.encMeta.value : this.encMeta,
+      liveGroup: data.liveGroup.present ? data.liveGroup.value : this.liveGroup,
     );
   }
 
@@ -5992,7 +6030,8 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
           ..write('seq: $seq, ')
           ..write('createdAt: $createdAt, ')
           ..write('trashedAt: $trashedAt, ')
-          ..write('encMeta: $encMeta')
+          ..write('encMeta: $encMeta, ')
+          ..write('liveGroup: $liveGroup')
           ..write(')'))
         .toString();
   }
@@ -6014,6 +6053,7 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
     createdAt,
     trashedAt,
     encMeta,
+    liveGroup,
   );
   @override
   bool operator ==(Object other) =>
@@ -6033,7 +6073,8 @@ class VaultObject extends DataClass implements Insertable<VaultObject> {
           other.seq == this.seq &&
           other.createdAt == this.createdAt &&
           other.trashedAt == this.trashedAt &&
-          other.encMeta == this.encMeta);
+          other.encMeta == this.encMeta &&
+          other.liveGroup == this.liveGroup);
 }
 
 class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
@@ -6052,6 +6093,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
   final Value<int> createdAt;
   final Value<int?> trashedAt;
   final Value<String> encMeta;
+  final Value<String?> liveGroup;
   final Value<int> rowid;
   const VaultObjectsCompanion({
     this.id = const Value.absent(),
@@ -6069,6 +6111,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
     this.createdAt = const Value.absent(),
     this.trashedAt = const Value.absent(),
     this.encMeta = const Value.absent(),
+    this.liveGroup = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   VaultObjectsCompanion.insert({
@@ -6087,6 +6130,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
     required int createdAt,
     this.trashedAt = const Value.absent(),
     required String encMeta,
+    this.liveGroup = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -6111,6 +6155,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
     Expression<int>? createdAt,
     Expression<int>? trashedAt,
     Expression<String>? encMeta,
+    Expression<String>? liveGroup,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6129,6 +6174,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
       if (createdAt != null) 'created_at': createdAt,
       if (trashedAt != null) 'trashed_at': trashedAt,
       if (encMeta != null) 'enc_meta': encMeta,
+      if (liveGroup != null) 'live_group': liveGroup,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6149,6 +6195,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
     Value<int>? createdAt,
     Value<int?>? trashedAt,
     Value<String>? encMeta,
+    Value<String?>? liveGroup,
     Value<int>? rowid,
   }) {
     return VaultObjectsCompanion(
@@ -6167,6 +6214,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
       createdAt: createdAt ?? this.createdAt,
       trashedAt: trashedAt ?? this.trashedAt,
       encMeta: encMeta ?? this.encMeta,
+      liveGroup: liveGroup ?? this.liveGroup,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6219,6 +6267,9 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
     if (encMeta.present) {
       map['enc_meta'] = Variable<String>(encMeta.value);
     }
+    if (liveGroup.present) {
+      map['live_group'] = Variable<String>(liveGroup.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6243,6 +6294,7 @@ class VaultObjectsCompanion extends UpdateCompanion<VaultObject> {
           ..write('createdAt: $createdAt, ')
           ..write('trashedAt: $trashedAt, ')
           ..write('encMeta: $encMeta, ')
+          ..write('liveGroup: $liveGroup, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6435,6 +6487,17 @@ class $VaultTransfersTable extends VaultTransfers
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _liveGroupMeta = const VerificationMeta(
+    'liveGroup',
+  );
+  @override
+  late final GeneratedColumn<String> liveGroup = GeneratedColumn<String>(
+    'live_group',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -6454,6 +6517,7 @@ class $VaultTransfersTable extends VaultTransfers
     createdAt,
     updatedAt,
     assetId,
+    liveGroup,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -6582,6 +6646,12 @@ class $VaultTransfersTable extends VaultTransfers
         assetId.isAcceptableOrUnknown(data['asset_id']!, _assetIdMeta),
       );
     }
+    if (data.containsKey('live_group')) {
+      context.handle(
+        _liveGroupMeta,
+        liveGroup.isAcceptableOrUnknown(data['live_group']!, _liveGroupMeta),
+      );
+    }
     return context;
   }
 
@@ -6659,6 +6729,10 @@ class $VaultTransfersTable extends VaultTransfers
         DriftSqlType.string,
         data['${effectivePrefix}asset_id'],
       ),
+      liveGroup: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}live_group'],
+      ),
     );
   }
 
@@ -6702,6 +6776,9 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
   /// Photo backup (phase 5): the library asset this upload is, so it is
   /// marked backed up when it is done (schemaVersion 6).
   final String? assetId;
+
+  /// Upload: the Live Photo group sealed with the file (schemaVersion 8).
+  final String? liveGroup;
   const VaultTransfer({
     required this.id,
     required this.direction,
@@ -6720,6 +6797,7 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
     required this.createdAt,
     required this.updatedAt,
     this.assetId,
+    this.liveGroup,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -6754,6 +6832,9 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
     map['updated_at'] = Variable<int>(updatedAt);
     if (!nullToAbsent || assetId != null) {
       map['asset_id'] = Variable<String>(assetId);
+    }
+    if (!nullToAbsent || liveGroup != null) {
+      map['live_group'] = Variable<String>(liveGroup);
     }
     return map;
   }
@@ -6791,6 +6872,9 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
       assetId: assetId == null && nullToAbsent
           ? const Value.absent()
           : Value(assetId),
+      liveGroup: liveGroup == null && nullToAbsent
+          ? const Value.absent()
+          : Value(liveGroup),
     );
   }
 
@@ -6817,6 +6901,7 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
       createdAt: serializer.fromJson<int>(json['createdAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
       assetId: serializer.fromJson<String?>(json['assetId']),
+      liveGroup: serializer.fromJson<String?>(json['liveGroup']),
     );
   }
   @override
@@ -6840,6 +6925,7 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
       'createdAt': serializer.toJson<int>(createdAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
       'assetId': serializer.toJson<String?>(assetId),
+      'liveGroup': serializer.toJson<String?>(liveGroup),
     };
   }
 
@@ -6861,6 +6947,7 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
     int? createdAt,
     int? updatedAt,
     Value<String?> assetId = const Value.absent(),
+    Value<String?> liveGroup = const Value.absent(),
   }) => VaultTransfer(
     id: id ?? this.id,
     direction: direction ?? this.direction,
@@ -6879,6 +6966,7 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
     assetId: assetId.present ? assetId.value : this.assetId,
+    liveGroup: liveGroup.present ? liveGroup.value : this.liveGroup,
   );
   VaultTransfer copyWithCompanion(VaultTransfersCompanion data) {
     return VaultTransfer(
@@ -6901,6 +6989,7 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
       assetId: data.assetId.present ? data.assetId.value : this.assetId,
+      liveGroup: data.liveGroup.present ? data.liveGroup.value : this.liveGroup,
     );
   }
 
@@ -6923,7 +7012,8 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
           ..write('error: $error, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('assetId: $assetId')
+          ..write('assetId: $assetId, ')
+          ..write('liveGroup: $liveGroup')
           ..write(')'))
         .toString();
   }
@@ -6947,6 +7037,7 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
     createdAt,
     updatedAt,
     assetId,
+    liveGroup,
   );
   @override
   bool operator ==(Object other) =>
@@ -6968,7 +7059,8 @@ class VaultTransfer extends DataClass implements Insertable<VaultTransfer> {
           other.error == this.error &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt &&
-          other.assetId == this.assetId);
+          other.assetId == this.assetId &&
+          other.liveGroup == this.liveGroup);
 }
 
 class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
@@ -6989,6 +7081,7 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
   final Value<int> createdAt;
   final Value<int> updatedAt;
   final Value<String?> assetId;
+  final Value<String?> liveGroup;
   const VaultTransfersCompanion({
     this.id = const Value.absent(),
     this.direction = const Value.absent(),
@@ -7007,6 +7100,7 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.assetId = const Value.absent(),
+    this.liveGroup = const Value.absent(),
   });
   VaultTransfersCompanion.insert({
     this.id = const Value.absent(),
@@ -7026,6 +7120,7 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
     required int createdAt,
     required int updatedAt,
     this.assetId = const Value.absent(),
+    this.liveGroup = const Value.absent(),
   }) : direction = Value(direction),
        objectId = Value(objectId),
        name = Value(name),
@@ -7052,6 +7147,7 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
     Expression<int>? createdAt,
     Expression<int>? updatedAt,
     Expression<String>? assetId,
+    Expression<String>? liveGroup,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -7071,6 +7167,7 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (assetId != null) 'asset_id': assetId,
+      if (liveGroup != null) 'live_group': liveGroup,
     });
   }
 
@@ -7092,6 +7189,7 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
     Value<int>? createdAt,
     Value<int>? updatedAt,
     Value<String?>? assetId,
+    Value<String?>? liveGroup,
   }) {
     return VaultTransfersCompanion(
       id: id ?? this.id,
@@ -7111,6 +7209,7 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       assetId: assetId ?? this.assetId,
+      liveGroup: liveGroup ?? this.liveGroup,
     );
   }
 
@@ -7168,6 +7267,9 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
     if (assetId.present) {
       map['asset_id'] = Variable<String>(assetId.value);
     }
+    if (liveGroup.present) {
+      map['live_group'] = Variable<String>(liveGroup.value);
+    }
     return map;
   }
 
@@ -7190,7 +7292,8 @@ class VaultTransfersCompanion extends UpdateCompanion<VaultTransfer> {
           ..write('error: $error, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
-          ..write('assetId: $assetId')
+          ..write('assetId: $assetId, ')
+          ..write('liveGroup: $liveGroup')
           ..write(')'))
         .toString();
   }
@@ -10635,6 +10738,7 @@ typedef $$VaultObjectsTableCreateCompanionBuilder =
       required int createdAt,
       Value<int?> trashedAt,
       required String encMeta,
+      Value<String?> liveGroup,
       Value<int> rowid,
     });
 typedef $$VaultObjectsTableUpdateCompanionBuilder =
@@ -10654,6 +10758,7 @@ typedef $$VaultObjectsTableUpdateCompanionBuilder =
       Value<int> createdAt,
       Value<int?> trashedAt,
       Value<String> encMeta,
+      Value<String?> liveGroup,
       Value<int> rowid,
     });
 
@@ -10738,6 +10843,11 @@ class $$VaultObjectsTableFilterComposer
 
   ColumnFilters<String> get encMeta => $composableBuilder(
     column: $table.encMeta,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get liveGroup => $composableBuilder(
+    column: $table.liveGroup,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -10825,6 +10935,11 @@ class $$VaultObjectsTableOrderingComposer
     column: $table.encMeta,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get liveGroup => $composableBuilder(
+    column: $table.liveGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VaultObjectsTableAnnotationComposer
@@ -10880,6 +10995,9 @@ class $$VaultObjectsTableAnnotationComposer
 
   GeneratedColumn<String> get encMeta =>
       $composableBuilder(column: $table.encMeta, builder: (column) => column);
+
+  GeneratedColumn<String> get liveGroup =>
+      $composableBuilder(column: $table.liveGroup, builder: (column) => column);
 }
 
 class $$VaultObjectsTableTableManager
@@ -10928,6 +11046,7 @@ class $$VaultObjectsTableTableManager
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> trashedAt = const Value.absent(),
                 Value<String> encMeta = const Value.absent(),
+                Value<String?> liveGroup = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultObjectsCompanion(
                 id: id,
@@ -10945,6 +11064,7 @@ class $$VaultObjectsTableTableManager
                 createdAt: createdAt,
                 trashedAt: trashedAt,
                 encMeta: encMeta,
+                liveGroup: liveGroup,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -10964,6 +11084,7 @@ class $$VaultObjectsTableTableManager
                 required int createdAt,
                 Value<int?> trashedAt = const Value.absent(),
                 required String encMeta,
+                Value<String?> liveGroup = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => VaultObjectsCompanion.insert(
                 id: id,
@@ -10981,6 +11102,7 @@ class $$VaultObjectsTableTableManager
                 createdAt: createdAt,
                 trashedAt: trashedAt,
                 encMeta: encMeta,
+                liveGroup: liveGroup,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -11036,6 +11158,7 @@ typedef $$VaultTransfersTableCreateCompanionBuilder =
       required int createdAt,
       required int updatedAt,
       Value<String?> assetId,
+      Value<String?> liveGroup,
     });
 typedef $$VaultTransfersTableUpdateCompanionBuilder =
     VaultTransfersCompanion Function({
@@ -11056,6 +11179,7 @@ typedef $$VaultTransfersTableUpdateCompanionBuilder =
       Value<int> createdAt,
       Value<int> updatedAt,
       Value<String?> assetId,
+      Value<String?> liveGroup,
     });
 
 class $$VaultTransfersTableFilterComposer
@@ -11149,6 +11273,11 @@ class $$VaultTransfersTableFilterComposer
 
   ColumnFilters<String> get assetId => $composableBuilder(
     column: $table.assetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get liveGroup => $composableBuilder(
+    column: $table.liveGroup,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -11246,6 +11375,11 @@ class $$VaultTransfersTableOrderingComposer
     column: $table.assetId,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get liveGroup => $composableBuilder(
+    column: $table.liveGroup,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$VaultTransfersTableAnnotationComposer
@@ -11309,6 +11443,9 @@ class $$VaultTransfersTableAnnotationComposer
 
   GeneratedColumn<String> get assetId =>
       $composableBuilder(column: $table.assetId, builder: (column) => column);
+
+  GeneratedColumn<String> get liveGroup =>
+      $composableBuilder(column: $table.liveGroup, builder: (column) => column);
 }
 
 class $$VaultTransfersTableTableManager
@@ -11361,6 +11498,7 @@ class $$VaultTransfersTableTableManager
                 Value<int> createdAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<String?> assetId = const Value.absent(),
+                Value<String?> liveGroup = const Value.absent(),
               }) => VaultTransfersCompanion(
                 id: id,
                 direction: direction,
@@ -11379,6 +11517,7 @@ class $$VaultTransfersTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 assetId: assetId,
+                liveGroup: liveGroup,
               ),
           createCompanionCallback:
               ({
@@ -11399,6 +11538,7 @@ class $$VaultTransfersTableTableManager
                 required int createdAt,
                 required int updatedAt,
                 Value<String?> assetId = const Value.absent(),
+                Value<String?> liveGroup = const Value.absent(),
               }) => VaultTransfersCompanion.insert(
                 id: id,
                 direction: direction,
@@ -11417,6 +11557,7 @@ class $$VaultTransfersTableTableManager
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 assetId: assetId,
+                liveGroup: liveGroup,
               ),
           withReferenceMapper: (p0) => p0
               .map(

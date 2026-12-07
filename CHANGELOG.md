@@ -3,6 +3,36 @@
 All notable changes to BIShare are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.9.5] — 2026-12-07
+
+### Added
+- **Drive backs up Live Photos whole.** On iPhone, a Live Photo's motion
+  (with its sound) is backed up beside the photo and linked to it, so it
+  comes back as one Live Photo. A photo already in the Drive gets the link
+  once its motion is backed up.
+
+### Changed
+- **Drive keeps exact names, like Google Drive.** Uploading, making a folder,
+  renaming and moving no longer add " (1)" when the name is taken; a copy
+  into the same folder still does.
+- **Saving to Photos keeps the original.** iPhone: from the Inbox and from
+  Drive, a photo keeps its own file name in Photos, a Live Photo is saved as
+  one, and PNG, GIF, WebP and BMP keep the file's date. Android: "Save to
+  Photos" in Drive puts the file in the BIShare folder and adds it to the
+  gallery there, with its name and date.
+- **Folders keep their dates.** Uploading a folder to Drive stores its date;
+  downloading it puts the date back.
+
+### Fixed
+- **Android: photos lost their location.** Drive photo backup now asks for
+  access to photo locations, and photos picked through the system Photo
+  Picker are sent and backed up from the original file, with location,
+  original name and date.
+- **The Drive photo gallery could start at an old date** instead of the
+  newest photo.
+- **File names** are cleaned only on Windows and Android, where some
+  characters are not allowed; macOS, iOS and Linux keep them exactly.
+
 ## [2.9.4] — 2026-11-26
 
 ### Fixed

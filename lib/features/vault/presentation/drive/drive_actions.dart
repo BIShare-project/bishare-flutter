@@ -14,8 +14,11 @@ import '../../../../core/config/feature_flags.dart';
 import '../../../../core/di/locator.dart';
 import '../../../../core/identity/device_identity.dart';
 import '../../../../core/io/media_picker.dart';
+import '../../../../core/io/photos_saver.dart';
 import '../../../../core/io/picked_mtime.dart';
+import '../../../../core/server/receive_folders.dart';
 import '../../../../core/server/transfer_server.dart';
+import '../../../../core/storage/android_downloads_channel.dart';
 import '../../../../core/storage/app_database.dart';
 import '../../../../core/storage/vault_tables.dart';
 import '../../../../core/ui/app_ui.dart';
@@ -277,15 +280,24 @@ class DriveActions {
     shellTabRequest.value = ShellTabId.send;
   }
 
-  /// [o] in a cache folder (reused while it is there), with a progress sheet
-  /// that can cancel. Null when cancelled or failed.
-  Future<File?> fetch(VaultObject o, {required String purpose}) async {
-    final dir = await VaultDownloads.cacheFor(purpose, o.id);
-    final target = File('${dir.path}/${safeFileName(o.name)}');
-    if (await target.exists() && await target.length() == (o.size ?? -1)) {
-      return target;
+  /// [o] in a cache folder (reused while it is there), or at [into], with a
+  /// progress sheet that can cancel. Null when cancelled or failed.
+  Future<File?> fetch(
+    VaultObject o, {
+    required String purpose,
+    File? into,
+  }) async {
+    final File target;
+    if (into != null) {
+      target = into;
+    } else {
+      final dir = await VaultDownloads.cacheFor(purpose, o.id);
+      target = File('${dir.path}/${safeFileName(o.name)}');
+      if (await target.exists() && await target.length() == (o.size ?? -1)) {
+        return target;
+      }
+      await dir.create(recursive: true);
     }
-    await dir.create(recursive: true);
     if (!context.mounted) return null;
     var cancelled = false;
     var finished = false;
@@ -374,19 +386,30 @@ class DriveActions {
     }
   }
 
-  /// Phones: photos and videos into the photo library.
+  /// Phones: photos and videos into the photo library, as received files go
+  /// there (Inbox): the file untouched under its own name and date, and a
+  /// Live Photo's photo and motion as one Live Photo.
+  ///
+  /// - iPhone/iPad: Photos gets the file ([PhotosSaver]); a Live Photo whose
+  ///   other half is in the same folder goes in as one.
+  /// - Android: the file is saved where received files go (BIShare/Images,
+  ///   BIShare/Videos) with its own date, and the gallery indexes it there,
+  ///   both halves of a Live Photo included.
   Future<void> saveToPhotos(List<VaultObject> items) async {
+    if (Platform.isIOS && !await Gal.requestAccess(toAlbum: true)) {
+      _say('vault.error_failed', type: ToastType.error);
+      return;
+    }
     var n = 0;
+    final pairsDone = <String>{};
     for (final o in items.where((o) => isMedia(o.mime))) {
-      final f = await fetch(o, purpose: 'open');
-      if (f == null) return;
-      final ok = await _guard(() async {
-        if ((o.mime ?? '').startsWith('video/')) {
-          await Gal.putVideo(f.path);
-        } else {
-          await Gal.putImage(f.path);
-        }
-      });
+      final partner = await _dao.livePartner(o);
+      final group = o.liveGroup;
+      if (partner != null && group != null && !pairsDone.add(group)) continue;
+      final ok = Platform.isAndroid
+          ? await _saveToGallery(o, partner)
+          : await _saveToPhotos(o, partner);
+      if (ok == null) return;
       if (ok) n++;
     }
     if (n > 0) {
@@ -396,6 +419,49 @@ class DriveActions {
         args: {'count': '$n'},
       );
     }
+  }
+
+  /// iOS. Null when a download was cancelled.
+  Future<bool?> _saveToPhotos(VaultObject o, VaultObject? partner) async {
+    final f = await fetch(o, purpose: 'open');
+    if (f == null) return null;
+    final isVideo = (o.mime ?? '').startsWith('video/');
+    if (partner != null &&
+        isMedia(partner.mime) &&
+        (partner.mime ?? '').startsWith('video/') != isVideo) {
+      final pf = await fetch(partner, purpose: 'open');
+      if (pf == null) return null;
+      final (image, video) = isVideo ? (pf, f) : (f, pf);
+      final imageName = isVideo ? partner.name : o.name;
+      if (await PhotosSaver.saveLive(
+        image: image,
+        video: video,
+        name: imageName,
+      )) {
+        return true;
+      }
+      debugPrint('[vault] Live Photo refused, saving ${o.name} alone');
+    }
+    return _guard(
+      () => PhotosSaver.save(f, name: o.name, video: isVideo, mtimeMs: o.mtime),
+    );
+  }
+
+  /// Android. Null when a download was cancelled.
+  Future<bool?> _saveToGallery(VaultObject o, VaultObject? partner) async {
+    final saveDir = getIt<TransferServer>().saveDirectory;
+    final paths = <String>[];
+    for (final x in [o, ?partner]) {
+      final dir = ReceiveFolders.dirFor(saveDir, x.name, x.mime);
+      final f = await fetch(
+        x,
+        purpose: 'save',
+        into: freeLocalFile(dir, safeFileName(x.name)),
+      );
+      if (f == null) return paths.isEmpty ? null : false;
+      paths.add(f.path);
+    }
+    return await AndroidDownloadsPath.scanMedia(paths) > 0;
   }
 
   /// Computers: files and whole folders into the receive folder, or a folder

@@ -429,6 +429,9 @@ class VaultMeta {
   final Uint8List? hash;
   final String? compression;
 
+  /// The two halves of one Live Photo carry the same group.
+  final String? liveGroup;
+
   const VaultMeta({
     required this.kind,
     required this.name,
@@ -439,6 +442,7 @@ class VaultMeta {
     this.fileKey,
     this.hash,
     this.compression,
+    this.liveGroup,
   });
 
   @override
@@ -451,7 +455,8 @@ class VaultMeta {
       mime.hashCode ^
       fileKey.hashCode ^
       hash.hashCode ^
-      compression.hashCode;
+      compression.hashCode ^
+      liveGroup.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -466,5 +471,6 @@ class VaultMeta {
           mime == other.mime &&
           fileKey == other.fileKey &&
           hash == other.hash &&
-          compression == other.compression;
+          compression == other.compression &&
+          liveGroup == other.liveGroup;
 }

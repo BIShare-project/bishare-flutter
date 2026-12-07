@@ -41,6 +41,7 @@ abstract final class VaultMetaCodec {
     String? parent,
     bool root = false,
     int? mtimeMs,
+    String? liveGroup,
   }) => VaultMeta(
     kind: m.kind,
     name: name ?? m.name,
@@ -51,6 +52,7 @@ abstract final class VaultMetaCodec {
     fileKey: m.fileKey,
     hash: m.hash,
     compression: m.compression,
+    liveGroup: liveGroup ?? m.liveGroup,
   );
 
   static String b64u(List<int> bytes) =>

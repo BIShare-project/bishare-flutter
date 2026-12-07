@@ -519,10 +519,12 @@ void main() {
     ));
     await first.close();
 
-    // Back to v6: the column did not exist then.
+    // Back to v6: none of the Live Photo columns existed then.
     final db = AppDatabase(NativeDatabase(file, setup: (raw) {
-      if (raw.userVersion != 7) return;
+      if (raw.userVersion != 8) return;
       raw.execute('ALTER TABLE transfer_records DROP COLUMN live_group;');
+      raw.execute('ALTER TABLE vault_objects DROP COLUMN live_group;');
+      raw.execute('ALTER TABLE vault_transfers DROP COLUMN live_group;');
       raw.userVersion = 6;
     }));
 
@@ -540,6 +542,38 @@ void main() {
       {'old.jpg': null, 'IMG_1.HEIC': 'g1'},
       reason: 'v6 rows survive; new rows keep the pair id',
     );
+    await db.close();
+  });
+
+  test('migration v7→v8: Drive files and uploads learn their Live Photo group', () async {
+    final dir = await Directory.systemTemp.createTemp('bishare_db_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/app.db');
+
+    final first = AppDatabase(NativeDatabase(file));
+    await first.vaultDao.upsertObjects([
+      VaultObjectsCompanion.insert(id: 'old', name: 'IMG_1.HEIC', kind: 'file', mtime: 1, seq: 1, createdAt: 1, encMeta: 'x'),
+    ]);
+    await first.close();
+
+    // Back to v7: the Drive columns did not exist then.
+    final db = AppDatabase(NativeDatabase(file, setup: (raw) {
+      if (raw.userVersion != 8) return;
+      raw.execute('ALTER TABLE vault_objects DROP COLUMN live_group;');
+      raw.execute('ALTER TABLE vault_transfers DROP COLUMN live_group;');
+      raw.userVersion = 7;
+    }));
+    await db.vaultDao.upsertObjects([
+      VaultObjectsCompanion.insert(id: 'still', name: 'IMG_2.HEIC', kind: 'file', mtime: 1, seq: 2, createdAt: 1, encMeta: 'y', liveGroup: const Value('g')),
+      VaultObjectsCompanion.insert(id: 'motion', name: 'IMG_2.MOV', kind: 'file', mtime: 1, seq: 3, createdAt: 1, encMeta: 'z', liveGroup: const Value('g')),
+    ]);
+    final old = (await db.vaultDao.object('old'))!;
+    expect(old.liveGroup, isNull, reason: 'v7 rows survive');
+    final still = (await db.vaultDao.object('still'))!;
+    expect((await db.vaultDao.livePartner(still))?.id, 'motion');
+    expect(await db.vaultDao.livePartner(old), isNull);
+    await db.vaultDao.setLiveGroup('old', 'h');
+    expect((await db.vaultDao.object('old'))!.liveGroup, 'h');
     await db.close();
   });
 
@@ -562,7 +596,7 @@ void main() {
     await first.close();
 
     final db = AppDatabase(NativeDatabase(file, setup: (raw) {
-      if (raw.userVersion == 7) raw.userVersion = 6;
+      if (raw.userVersion == 8) raw.userVersion = 6;
     }));
     final rows = await db.watchReceived().first;
     expect(rows.map((r) => r.fileName), ['kept.jpg']);

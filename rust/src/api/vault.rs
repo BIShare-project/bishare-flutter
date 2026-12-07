@@ -33,6 +33,8 @@ pub struct VaultMeta {
     pub file_key: Option<Vec<u8>>,
     pub hash: Option<Vec<u8>>,
     pub compression: Option<String>,
+    /// The two halves of one Live Photo carry the same group.
+    pub live_group: Option<String>,
 }
 
 impl VaultMeta {
@@ -62,6 +64,7 @@ impl VaultMeta {
             file_key: self.file_key.as_deref().map(|k| key32(k, "file key")).transpose()?,
             hash: self.hash.as_deref().map(|h| key32(h, "hash")).transpose()?,
             compression,
+            live_group: self.live_group,
         })
     }
 
@@ -81,6 +84,7 @@ impl VaultMeta {
             compression: m.compression.map(|c| match c {
                 v::Compression::Deflate => "deflate".to_string(),
             }),
+            live_group: m.live_group,
         }
     }
 }

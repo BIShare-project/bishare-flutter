@@ -4,11 +4,12 @@ import 'dart:io';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
-import 'package:photo_manager/photo_manager.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../../core/io/photos_saver.dart';
+import '../../../core/io/preserve_mtime.dart';
 import '../../../core/storage/android_downloads_channel.dart';
 import '../../../core/storage/app_database.dart';
 import '../../history/data/history_repository.dart';
@@ -106,11 +107,12 @@ class InboxCubit extends Cubit<List<TransferRecord>> {
           '[Inbox] Live Photo save refused, saving ${r.fileName} alone',
         );
       }
-      if ((r.fileType ?? '').startsWith('video/')) {
-        await Gal.putVideo(path);
-      } else {
-        await Gal.putImage(path);
-      }
+      await PhotosSaver.save(
+        File(path),
+        name: p.basename(path),
+        video: (r.fileType ?? '').startsWith('video/'),
+        mtimeMs: mtimeOf(File(path)),
+      );
       return true;
     } on Object {
       return false;
@@ -152,29 +154,15 @@ class InboxCubit extends Cubit<List<TransferRecord>> {
 
   /// Saves the pair as one Live Photo. False when Photos refused it (the
   /// caller then saves [r] on its own).
-  Future<bool> _saveLive(TransferRecord r, TransferRecord partner) async {
+  Future<bool> _saveLive(TransferRecord r, TransferRecord partner) {
     final rIsImage = (r.fileType ?? '').startsWith('image/');
     final image = rIsImage ? r : partner;
     final video = rIsImage ? partner : r;
-    try {
-      await PhotoManager.editor.darwin.saveLivePhoto(
-        imageFile: File(image.savedPath!),
-        videoFile: File(video.savedPath!),
-        title: image.fileName,
-      );
-      debugPrint('[Inbox] Live Photo saved: ${image.fileName}');
-      return true;
-    } on PlatformException catch (e) {
-      debugPrint('[Inbox] Live Photo save failed: ${e.code} ${e.message}');
-      return false;
-    } on ArgumentError catch (e) {
-      debugPrint('[Inbox] Live Photo save failed: $e');
-      return false;
-    } on Object catch (e) {
-      // Saved, but with add-only access the new asset cannot be read back.
-      debugPrint('[Inbox] Live Photo saved (no read-back: $e)');
-      return true;
-    }
+    return PhotosSaver.saveLive(
+      image: File(image.savedPath!),
+      video: File(video.savedPath!),
+      name: p.basename(image.savedPath!),
+    );
   }
 
   Future<void> _unlink(String? path) async {

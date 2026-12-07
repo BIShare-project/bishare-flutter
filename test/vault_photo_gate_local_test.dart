@@ -49,6 +49,9 @@ class _DiskLibrary implements PhotoLibrary {
   }
 
   @override
+  Future<File?> liveMotion(PhotoAsset asset) async => null;
+
+  @override
   Future<Uint8List?> thumbnail(PhotoAsset asset, int size) async => null;
   @override
   Stream<void> get changes => const Stream.empty();

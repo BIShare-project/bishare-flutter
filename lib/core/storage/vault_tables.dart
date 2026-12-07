@@ -40,6 +40,10 @@ class VaultObjects extends Table {
   IntColumn get trashedAt => integer().nullable()();
   TextColumn get encMeta => text()();
 
+  /// The two halves of one Live Photo share this group (sealed `lg`,
+  /// schemaVersion 8).
+  TextColumn get liveGroup => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -81,6 +85,9 @@ class VaultTransfers extends Table {
   /// Photo backup (phase 5): the library asset this upload is, so it is
   /// marked backed up when it is done (schemaVersion 6).
   TextColumn get assetId => text().nullable()();
+
+  /// Upload: the Live Photo group sealed with the file (schemaVersion 8).
+  TextColumn get liveGroup => text().nullable()();
 }
 
 /// Small facts about the vault on this device: its id, the last sequence
@@ -258,6 +265,41 @@ class VaultDao extends DatabaseAccessor<AppDatabase> with _$VaultDaoMixin {
                 t.trashedAt.isNull(),
           ))
           .get();
+
+  /// Photo and video files, for reading their Live Photo group once from
+  /// metadata synced before the index had the column.
+  Future<List<VaultObject>> mediaFiles() =>
+      (select(vaultObjects)..where(
+            (t) =>
+                t.kind.equals('file') &
+                (t.mime.like('image/%') | t.mime.like('video/%')),
+          ))
+          .get();
+
+  Future<void> setLiveGroup(String id, String group) =>
+      (update(vaultObjects)..where((t) => t.id.equals(id))).write(
+        VaultObjectsCompanion(liveGroup: Value(group)),
+      );
+
+  /// The other half of [o]'s Live Photo in the same folder, when it is
+  /// there and not in the trash.
+  Future<VaultObject?> livePartner(VaultObject o) async {
+    final group = o.liveGroup;
+    if (group == null) return null;
+    final rows =
+        await (select(vaultObjects)..where(
+              (t) =>
+                  t.liveGroup.equals(group) &
+                  t.id.equals(o.id).not() &
+                  t.kind.equals('file') &
+                  t.trashedAt.isNull() &
+                  (o.parent == null
+                      ? t.parent.isNull()
+                      : t.parent.equals(o.parent!)),
+            ))
+            .get();
+    return rows.firstOrNull;
+  }
 
   /// Every child of a folder, trashed ones too.
   Future<List<VaultObject>> childrenOf(String parent) =>

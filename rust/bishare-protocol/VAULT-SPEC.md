@@ -107,6 +107,7 @@ no whitespace, and omits a key that does not apply:
 | `fk` | b64u(file key) | file |
 | `h` | b64u(SHA256(plaintext)) | file |
 | `z` | `"deflate"`, only when the blob holds the bytes compressed (see "Compression") | file, optional |
+| `lg` | Live Photo group: 1–64 of `A-Z a-z 0-9 - _`; the photo and the motion of one Live Photo carry the same value (see "Live Photos") | file, optional |
 
 A reader accepts any JSON serialization and ignores keys it does not know,
 rejects `v` ≠ 1, an unknown `k`, a bad name, a file without all four of
@@ -117,6 +118,17 @@ and are not normalized by either side.
 
 The AAD binds the sealed metadata to one object of one vault: moving a sealed
 string to another object, or to another vault, fails to open.
+
+## Live Photos (added 2026-12-02)
+
+A Live Photo is stored as two ordinary files, its photo (`IMG_4821.HEIC`)
+and its motion (`IMG_4821.MOV`), both the untouched originals, so every
+reader can open either one. They carry the same `lg`, which lets a reader
+that knows Live Photos (the iOS app) save them back to Photos as one Live
+Photo; Apple pairs the two by the content identifier inside both files,
+which the originals keep. A writer that rewrites the metadata of one half
+(rename, move) keeps its `lg`. A reader drops an `lg` that is not 1–64 of
+`A-Z a-z 0-9 - _` and keeps the file; a writer refuses one.
 
 ## Compression (added 2026-10-21)
 
