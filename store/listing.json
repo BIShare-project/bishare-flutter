@@ -251,7 +251,7 @@
     }
   },
   "msstore": {
-    "version": "2.9.4",
+    "version": "2.9.5",
     "whatsNew": {
       "en": "• Drive keeps file names exactly as they are\n• Folders downloaded from Drive keep their original dates",
       "id": "• Drive menyimpan nama file persis seperti aslinya\n• Folder yang diunduh dari Drive tetap membawa tanggal aslinya",

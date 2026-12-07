@@ -54,9 +54,9 @@ on:
         options: ["none", "build"]
         default: "none"
       msstore:
-        description: "Microsoft Store: check only (dry run), or a draft submission left unsubmitted (tags always submit)"
+        description: "Microsoft Store: check only (dry run), a draft submission left unsubmitted, or submit (tags always submit)"
         type: choice
-        options: ["none", "dry-run", "draft"]
+        options: ["none", "dry-run", "draft", "submit"]
         default: "none"
 
 permissions:
