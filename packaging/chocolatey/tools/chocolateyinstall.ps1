@@ -4,8 +4,8 @@ $toolsDir = "$(Split-Path -parent $MyInvocation.MyCommand.Definition)"
 $packageArgs = @{
   packageName    = 'bishare'
   unzipLocation  = $toolsDir
-  url64bit       = 'https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.4/BIShare-2.9.4-windows-x64.zip'
-  checksum64     = '540bb71ab663e7d4446d5248069f7eebe7d3b94dcf6291e5538d4890b9724a11'
+  url64bit       = 'https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.5/BIShare-2.9.5-windows-x64.zip'
+  checksum64     = 'b0aa3ae1dd3f6c482c7508c1fd6721d78a8347e600cba53295ef83b6044603b5'
   checksumType64 = 'sha256'
 }
 Install-ChocolateyZipPackage @packageArgs

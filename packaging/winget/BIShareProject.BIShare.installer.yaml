@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.6.0.schema.json
 PackageIdentifier: BIShareProject.BIShare
-PackageVersion: 2.9.4
+PackageVersion: 2.9.5
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -8,7 +8,7 @@ NestedInstallerFiles:
     PortableCommandAlias: bishare
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.4/BIShare-2.9.4-windows-x64.zip
-    InstallerSha256: 540BB71AB663E7D4446D5248069F7EEBE7D3B94DCF6291E5538D4890B9724A11
+    InstallerUrl: https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.5/BIShare-2.9.5-windows-x64.zip
+    InstallerSha256: B0AA3AE1DD3F6C482C7508C1FD6721D78A8347E600CBA53295EF83B6044603B5
 ManifestType: installer
 ManifestVersion: 1.6.0

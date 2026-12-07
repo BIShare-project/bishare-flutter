@@ -1,10 +1,10 @@
 {
-    "version": "2.9.4",
+    "version": "2.9.5",
     "description": "Fast, private, cross-platform file sharing — AirDrop for every device",
     "homepage": "https://bishare.app",
     "license": "Apache-2.0",
-    "url": "https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.4/BIShare-2.9.4-windows-x64.zip",
-    "hash": "540bb71ab663e7d4446d5248069f7eebe7d3b94dcf6291e5538d4890b9724a11",
+    "url": "https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.5/BIShare-2.9.5-windows-x64.zip",
+    "hash": "b0aa3ae1dd3f6c482c7508c1fd6721d78a8347e600cba53295ef83b6044603b5",
     "bin": "bishare.exe",
     "shortcuts": [
         [
@@ -16,6 +16,6 @@
         "github": "https://github.com/BIShare-project/bishare-flutter"
     },
     "autoupdate": {
-        "url": "https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.4/BIShare-2.9.4-windows-x64.zip"
+        "url": "https://github.com/BIShare-project/bishare-flutter/releases/download/v2.9.5/BIShare-2.9.5-windows-x64.zip"
     }
 }
