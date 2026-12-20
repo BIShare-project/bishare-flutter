@@ -7816,6 +7816,1700 @@ class VaultBackedUpAssetsCompanion extends UpdateCompanion<VaultBackedUpAsset> {
   }
 }
 
+class $SavedRoomsTable extends SavedRooms
+    with TableInfo<$SavedRoomsTable, SavedRoom> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedRoomsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _tagMeta = const VerificationMeta('tag');
+  @override
+  late final GeneratedColumn<String> tag = GeneratedColumn<String>(
+    'tag',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameAtMeta = const VerificationMeta('nameAt');
+  @override
+  late final GeneratedColumn<int> nameAt = GeneratedColumn<int>(
+    'name_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _expiresAtMeta = const VerificationMeta(
+    'expiresAt',
+  );
+  @override
+  late final GeneratedColumn<int> expiresAt = GeneratedColumn<int>(
+    'expires_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _expiresSetAtMeta = const VerificationMeta(
+    'expiresSetAt',
+  );
+  @override
+  late final GeneratedColumn<int> expiresSetAt = GeneratedColumn<int>(
+    'expires_set_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _filesRevMeta = const VerificationMeta(
+    'filesRev',
+  );
+  @override
+  late final GeneratedColumn<int> filesRev = GeneratedColumn<int>(
+    'files_rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    tag,
+    name,
+    nameAt,
+    createdAt,
+    expiresAt,
+    expiresSetAt,
+    filesRev,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_rooms';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedRoom> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('tag')) {
+      context.handle(
+        _tagMeta,
+        tag.isAcceptableOrUnknown(data['tag']!, _tagMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tagMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('name_at')) {
+      context.handle(
+        _nameAtMeta,
+        nameAt.isAcceptableOrUnknown(data['name_at']!, _nameAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('expires_at')) {
+      context.handle(
+        _expiresAtMeta,
+        expiresAt.isAcceptableOrUnknown(data['expires_at']!, _expiresAtMeta),
+      );
+    }
+    if (data.containsKey('expires_set_at')) {
+      context.handle(
+        _expiresSetAtMeta,
+        expiresSetAt.isAcceptableOrUnknown(
+          data['expires_set_at']!,
+          _expiresSetAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('files_rev')) {
+      context.handle(
+        _filesRevMeta,
+        filesRev.isAcceptableOrUnknown(data['files_rev']!, _filesRevMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {tag};
+  @override
+  SavedRoom map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedRoom(
+      tag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tag'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      nameAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}name_at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      expiresAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_at'],
+      ),
+      expiresSetAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}expires_set_at'],
+      )!,
+      filesRev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}files_rev'],
+      )!,
+    );
+  }
+
+  @override
+  $SavedRoomsTable createAlias(String alias) {
+    return $SavedRoomsTable(attachedDatabase, alias);
+  }
+}
+
+class SavedRoom extends DataClass implements Insertable<SavedRoom> {
+  /// `SavedRoomKeys.tag`.
+  final String tag;
+  final String name;
+
+  /// When the name was last changed, on whichever device: the latest wins.
+  final int nameAt;
+  final int createdAt;
+
+  /// When the room deletes itself on every member; null = never.
+  final int? expiresAt;
+
+  /// When [expiresAt] was last changed: the latest wins.
+  final int expiresSetAt;
+
+  /// Counts the changes to the files this device shares in the room.
+  final int filesRev;
+  const SavedRoom({
+    required this.tag,
+    required this.name,
+    required this.nameAt,
+    required this.createdAt,
+    this.expiresAt,
+    required this.expiresSetAt,
+    required this.filesRev,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['tag'] = Variable<String>(tag);
+    map['name'] = Variable<String>(name);
+    map['name_at'] = Variable<int>(nameAt);
+    map['created_at'] = Variable<int>(createdAt);
+    if (!nullToAbsent || expiresAt != null) {
+      map['expires_at'] = Variable<int>(expiresAt);
+    }
+    map['expires_set_at'] = Variable<int>(expiresSetAt);
+    map['files_rev'] = Variable<int>(filesRev);
+    return map;
+  }
+
+  SavedRoomsCompanion toCompanion(bool nullToAbsent) {
+    return SavedRoomsCompanion(
+      tag: Value(tag),
+      name: Value(name),
+      nameAt: Value(nameAt),
+      createdAt: Value(createdAt),
+      expiresAt: expiresAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(expiresAt),
+      expiresSetAt: Value(expiresSetAt),
+      filesRev: Value(filesRev),
+    );
+  }
+
+  factory SavedRoom.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedRoom(
+      tag: serializer.fromJson<String>(json['tag']),
+      name: serializer.fromJson<String>(json['name']),
+      nameAt: serializer.fromJson<int>(json['nameAt']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      expiresAt: serializer.fromJson<int?>(json['expiresAt']),
+      expiresSetAt: serializer.fromJson<int>(json['expiresSetAt']),
+      filesRev: serializer.fromJson<int>(json['filesRev']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'tag': serializer.toJson<String>(tag),
+      'name': serializer.toJson<String>(name),
+      'nameAt': serializer.toJson<int>(nameAt),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'expiresAt': serializer.toJson<int?>(expiresAt),
+      'expiresSetAt': serializer.toJson<int>(expiresSetAt),
+      'filesRev': serializer.toJson<int>(filesRev),
+    };
+  }
+
+  SavedRoom copyWith({
+    String? tag,
+    String? name,
+    int? nameAt,
+    int? createdAt,
+    Value<int?> expiresAt = const Value.absent(),
+    int? expiresSetAt,
+    int? filesRev,
+  }) => SavedRoom(
+    tag: tag ?? this.tag,
+    name: name ?? this.name,
+    nameAt: nameAt ?? this.nameAt,
+    createdAt: createdAt ?? this.createdAt,
+    expiresAt: expiresAt.present ? expiresAt.value : this.expiresAt,
+    expiresSetAt: expiresSetAt ?? this.expiresSetAt,
+    filesRev: filesRev ?? this.filesRev,
+  );
+  SavedRoom copyWithCompanion(SavedRoomsCompanion data) {
+    return SavedRoom(
+      tag: data.tag.present ? data.tag.value : this.tag,
+      name: data.name.present ? data.name.value : this.name,
+      nameAt: data.nameAt.present ? data.nameAt.value : this.nameAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      expiresAt: data.expiresAt.present ? data.expiresAt.value : this.expiresAt,
+      expiresSetAt: data.expiresSetAt.present
+          ? data.expiresSetAt.value
+          : this.expiresSetAt,
+      filesRev: data.filesRev.present ? data.filesRev.value : this.filesRev,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRoom(')
+          ..write('tag: $tag, ')
+          ..write('name: $name, ')
+          ..write('nameAt: $nameAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('expiresSetAt: $expiresSetAt, ')
+          ..write('filesRev: $filesRev')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    tag,
+    name,
+    nameAt,
+    createdAt,
+    expiresAt,
+    expiresSetAt,
+    filesRev,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedRoom &&
+          other.tag == this.tag &&
+          other.name == this.name &&
+          other.nameAt == this.nameAt &&
+          other.createdAt == this.createdAt &&
+          other.expiresAt == this.expiresAt &&
+          other.expiresSetAt == this.expiresSetAt &&
+          other.filesRev == this.filesRev);
+}
+
+class SavedRoomsCompanion extends UpdateCompanion<SavedRoom> {
+  final Value<String> tag;
+  final Value<String> name;
+  final Value<int> nameAt;
+  final Value<int> createdAt;
+  final Value<int?> expiresAt;
+  final Value<int> expiresSetAt;
+  final Value<int> filesRev;
+  final Value<int> rowid;
+  const SavedRoomsCompanion({
+    this.tag = const Value.absent(),
+    this.name = const Value.absent(),
+    this.nameAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.expiresAt = const Value.absent(),
+    this.expiresSetAt = const Value.absent(),
+    this.filesRev = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavedRoomsCompanion.insert({
+    required String tag,
+    required String name,
+    required int nameAt,
+    required int createdAt,
+    this.expiresAt = const Value.absent(),
+    this.expiresSetAt = const Value.absent(),
+    this.filesRev = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : tag = Value(tag),
+       name = Value(name),
+       nameAt = Value(nameAt),
+       createdAt = Value(createdAt);
+  static Insertable<SavedRoom> custom({
+    Expression<String>? tag,
+    Expression<String>? name,
+    Expression<int>? nameAt,
+    Expression<int>? createdAt,
+    Expression<int>? expiresAt,
+    Expression<int>? expiresSetAt,
+    Expression<int>? filesRev,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (tag != null) 'tag': tag,
+      if (name != null) 'name': name,
+      if (nameAt != null) 'name_at': nameAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (expiresAt != null) 'expires_at': expiresAt,
+      if (expiresSetAt != null) 'expires_set_at': expiresSetAt,
+      if (filesRev != null) 'files_rev': filesRev,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavedRoomsCompanion copyWith({
+    Value<String>? tag,
+    Value<String>? name,
+    Value<int>? nameAt,
+    Value<int>? createdAt,
+    Value<int?>? expiresAt,
+    Value<int>? expiresSetAt,
+    Value<int>? filesRev,
+    Value<int>? rowid,
+  }) {
+    return SavedRoomsCompanion(
+      tag: tag ?? this.tag,
+      name: name ?? this.name,
+      nameAt: nameAt ?? this.nameAt,
+      createdAt: createdAt ?? this.createdAt,
+      expiresAt: expiresAt ?? this.expiresAt,
+      expiresSetAt: expiresSetAt ?? this.expiresSetAt,
+      filesRev: filesRev ?? this.filesRev,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (tag.present) {
+      map['tag'] = Variable<String>(tag.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (nameAt.present) {
+      map['name_at'] = Variable<int>(nameAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (expiresAt.present) {
+      map['expires_at'] = Variable<int>(expiresAt.value);
+    }
+    if (expiresSetAt.present) {
+      map['expires_set_at'] = Variable<int>(expiresSetAt.value);
+    }
+    if (filesRev.present) {
+      map['files_rev'] = Variable<int>(filesRev.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRoomsCompanion(')
+          ..write('tag: $tag, ')
+          ..write('name: $name, ')
+          ..write('nameAt: $nameAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('expiresAt: $expiresAt, ')
+          ..write('expiresSetAt: $expiresSetAt, ')
+          ..write('filesRev: $filesRev, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SavedRoomMembersTable extends SavedRoomMembers
+    with TableInfo<$SavedRoomMembersTable, SavedRoomMember> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedRoomMembersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _roomMeta = const VerificationMeta('room');
+  @override
+  late final GeneratedColumn<String> room = GeneratedColumn<String>(
+    'room',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _aliasMeta = const VerificationMeta('alias');
+  @override
+  late final GeneratedColumn<String> alias = GeneratedColumn<String>(
+    'alias',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deviceTypeMeta = const VerificationMeta(
+    'deviceType',
+  );
+  @override
+  late final GeneratedColumn<String> deviceType = GeneratedColumn<String>(
+    'device_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hostMeta = const VerificationMeta('host');
+  @override
+  late final GeneratedColumn<String> host = GeneratedColumn<String>(
+    'host',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _portMeta = const VerificationMeta('port');
+  @override
+  late final GeneratedColumn<int> port = GeneratedColumn<int>(
+    'port',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastSeenMeta = const VerificationMeta(
+    'lastSeen',
+  );
+  @override
+  late final GeneratedColumn<int> lastSeen = GeneratedColumn<int>(
+    'last_seen',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _filesRevMeta = const VerificationMeta(
+    'filesRev',
+  );
+  @override
+  late final GeneratedColumn<int> filesRev = GeneratedColumn<int>(
+    'files_rev',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _goneMeta = const VerificationMeta('gone');
+  @override
+  late final GeneratedColumn<bool> gone = GeneratedColumn<bool>(
+    'gone',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("gone" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _changedAtMeta = const VerificationMeta(
+    'changedAt',
+  );
+  @override
+  late final GeneratedColumn<int> changedAt = GeneratedColumn<int>(
+    'changed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    room,
+    fingerprint,
+    alias,
+    deviceType,
+    host,
+    port,
+    lastSeen,
+    filesRev,
+    gone,
+    changedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_room_members';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedRoomMember> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('room')) {
+      context.handle(
+        _roomMeta,
+        room.isAcceptableOrUnknown(data['room']!, _roomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roomMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('alias')) {
+      context.handle(
+        _aliasMeta,
+        alias.isAcceptableOrUnknown(data['alias']!, _aliasMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_aliasMeta);
+    }
+    if (data.containsKey('device_type')) {
+      context.handle(
+        _deviceTypeMeta,
+        deviceType.isAcceptableOrUnknown(data['device_type']!, _deviceTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deviceTypeMeta);
+    }
+    if (data.containsKey('host')) {
+      context.handle(
+        _hostMeta,
+        host.isAcceptableOrUnknown(data['host']!, _hostMeta),
+      );
+    }
+    if (data.containsKey('port')) {
+      context.handle(
+        _portMeta,
+        port.isAcceptableOrUnknown(data['port']!, _portMeta),
+      );
+    }
+    if (data.containsKey('last_seen')) {
+      context.handle(
+        _lastSeenMeta,
+        lastSeen.isAcceptableOrUnknown(data['last_seen']!, _lastSeenMeta),
+      );
+    }
+    if (data.containsKey('files_rev')) {
+      context.handle(
+        _filesRevMeta,
+        filesRev.isAcceptableOrUnknown(data['files_rev']!, _filesRevMeta),
+      );
+    }
+    if (data.containsKey('gone')) {
+      context.handle(
+        _goneMeta,
+        gone.isAcceptableOrUnknown(data['gone']!, _goneMeta),
+      );
+    }
+    if (data.containsKey('changed_at')) {
+      context.handle(
+        _changedAtMeta,
+        changedAt.isAcceptableOrUnknown(data['changed_at']!, _changedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_changedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {room, fingerprint};
+  @override
+  SavedRoomMember map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedRoomMember(
+      room: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}room'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      alias: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alias'],
+      )!,
+      deviceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}device_type'],
+      )!,
+      host: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}host'],
+      ),
+      port: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}port'],
+      ),
+      lastSeen: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_seen'],
+      ),
+      filesRev: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}files_rev'],
+      )!,
+      gone: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}gone'],
+      )!,
+      changedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}changed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SavedRoomMembersTable createAlias(String alias) {
+    return $SavedRoomMembersTable(attachedDatabase, alias);
+  }
+}
+
+class SavedRoomMember extends DataClass implements Insertable<SavedRoomMember> {
+  final String room;
+  final String fingerprint;
+  final String alias;
+  final String deviceType;
+
+  /// Where it answered last, tried first when the app starts.
+  final String? host;
+  final int? port;
+  final int? lastSeen;
+
+  /// The revision of its file list that we hold.
+  final int filesRev;
+
+  /// It deleted the room. The row stays, so that a member who has not heard
+  /// yet does not bring it back.
+  final bool gone;
+
+  /// When it joined or left: the latest wins.
+  final int changedAt;
+  const SavedRoomMember({
+    required this.room,
+    required this.fingerprint,
+    required this.alias,
+    required this.deviceType,
+    this.host,
+    this.port,
+    this.lastSeen,
+    required this.filesRev,
+    required this.gone,
+    required this.changedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['room'] = Variable<String>(room);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['alias'] = Variable<String>(alias);
+    map['device_type'] = Variable<String>(deviceType);
+    if (!nullToAbsent || host != null) {
+      map['host'] = Variable<String>(host);
+    }
+    if (!nullToAbsent || port != null) {
+      map['port'] = Variable<int>(port);
+    }
+    if (!nullToAbsent || lastSeen != null) {
+      map['last_seen'] = Variable<int>(lastSeen);
+    }
+    map['files_rev'] = Variable<int>(filesRev);
+    map['gone'] = Variable<bool>(gone);
+    map['changed_at'] = Variable<int>(changedAt);
+    return map;
+  }
+
+  SavedRoomMembersCompanion toCompanion(bool nullToAbsent) {
+    return SavedRoomMembersCompanion(
+      room: Value(room),
+      fingerprint: Value(fingerprint),
+      alias: Value(alias),
+      deviceType: Value(deviceType),
+      host: host == null && nullToAbsent ? const Value.absent() : Value(host),
+      port: port == null && nullToAbsent ? const Value.absent() : Value(port),
+      lastSeen: lastSeen == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastSeen),
+      filesRev: Value(filesRev),
+      gone: Value(gone),
+      changedAt: Value(changedAt),
+    );
+  }
+
+  factory SavedRoomMember.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedRoomMember(
+      room: serializer.fromJson<String>(json['room']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      alias: serializer.fromJson<String>(json['alias']),
+      deviceType: serializer.fromJson<String>(json['deviceType']),
+      host: serializer.fromJson<String?>(json['host']),
+      port: serializer.fromJson<int?>(json['port']),
+      lastSeen: serializer.fromJson<int?>(json['lastSeen']),
+      filesRev: serializer.fromJson<int>(json['filesRev']),
+      gone: serializer.fromJson<bool>(json['gone']),
+      changedAt: serializer.fromJson<int>(json['changedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'room': serializer.toJson<String>(room),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'alias': serializer.toJson<String>(alias),
+      'deviceType': serializer.toJson<String>(deviceType),
+      'host': serializer.toJson<String?>(host),
+      'port': serializer.toJson<int?>(port),
+      'lastSeen': serializer.toJson<int?>(lastSeen),
+      'filesRev': serializer.toJson<int>(filesRev),
+      'gone': serializer.toJson<bool>(gone),
+      'changedAt': serializer.toJson<int>(changedAt),
+    };
+  }
+
+  SavedRoomMember copyWith({
+    String? room,
+    String? fingerprint,
+    String? alias,
+    String? deviceType,
+    Value<String?> host = const Value.absent(),
+    Value<int?> port = const Value.absent(),
+    Value<int?> lastSeen = const Value.absent(),
+    int? filesRev,
+    bool? gone,
+    int? changedAt,
+  }) => SavedRoomMember(
+    room: room ?? this.room,
+    fingerprint: fingerprint ?? this.fingerprint,
+    alias: alias ?? this.alias,
+    deviceType: deviceType ?? this.deviceType,
+    host: host.present ? host.value : this.host,
+    port: port.present ? port.value : this.port,
+    lastSeen: lastSeen.present ? lastSeen.value : this.lastSeen,
+    filesRev: filesRev ?? this.filesRev,
+    gone: gone ?? this.gone,
+    changedAt: changedAt ?? this.changedAt,
+  );
+  SavedRoomMember copyWithCompanion(SavedRoomMembersCompanion data) {
+    return SavedRoomMember(
+      room: data.room.present ? data.room.value : this.room,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      alias: data.alias.present ? data.alias.value : this.alias,
+      deviceType: data.deviceType.present
+          ? data.deviceType.value
+          : this.deviceType,
+      host: data.host.present ? data.host.value : this.host,
+      port: data.port.present ? data.port.value : this.port,
+      lastSeen: data.lastSeen.present ? data.lastSeen.value : this.lastSeen,
+      filesRev: data.filesRev.present ? data.filesRev.value : this.filesRev,
+      gone: data.gone.present ? data.gone.value : this.gone,
+      changedAt: data.changedAt.present ? data.changedAt.value : this.changedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRoomMember(')
+          ..write('room: $room, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('alias: $alias, ')
+          ..write('deviceType: $deviceType, ')
+          ..write('host: $host, ')
+          ..write('port: $port, ')
+          ..write('lastSeen: $lastSeen, ')
+          ..write('filesRev: $filesRev, ')
+          ..write('gone: $gone, ')
+          ..write('changedAt: $changedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    room,
+    fingerprint,
+    alias,
+    deviceType,
+    host,
+    port,
+    lastSeen,
+    filesRev,
+    gone,
+    changedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedRoomMember &&
+          other.room == this.room &&
+          other.fingerprint == this.fingerprint &&
+          other.alias == this.alias &&
+          other.deviceType == this.deviceType &&
+          other.host == this.host &&
+          other.port == this.port &&
+          other.lastSeen == this.lastSeen &&
+          other.filesRev == this.filesRev &&
+          other.gone == this.gone &&
+          other.changedAt == this.changedAt);
+}
+
+class SavedRoomMembersCompanion extends UpdateCompanion<SavedRoomMember> {
+  final Value<String> room;
+  final Value<String> fingerprint;
+  final Value<String> alias;
+  final Value<String> deviceType;
+  final Value<String?> host;
+  final Value<int?> port;
+  final Value<int?> lastSeen;
+  final Value<int> filesRev;
+  final Value<bool> gone;
+  final Value<int> changedAt;
+  final Value<int> rowid;
+  const SavedRoomMembersCompanion({
+    this.room = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.alias = const Value.absent(),
+    this.deviceType = const Value.absent(),
+    this.host = const Value.absent(),
+    this.port = const Value.absent(),
+    this.lastSeen = const Value.absent(),
+    this.filesRev = const Value.absent(),
+    this.gone = const Value.absent(),
+    this.changedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavedRoomMembersCompanion.insert({
+    required String room,
+    required String fingerprint,
+    required String alias,
+    required String deviceType,
+    this.host = const Value.absent(),
+    this.port = const Value.absent(),
+    this.lastSeen = const Value.absent(),
+    this.filesRev = const Value.absent(),
+    this.gone = const Value.absent(),
+    required int changedAt,
+    this.rowid = const Value.absent(),
+  }) : room = Value(room),
+       fingerprint = Value(fingerprint),
+       alias = Value(alias),
+       deviceType = Value(deviceType),
+       changedAt = Value(changedAt);
+  static Insertable<SavedRoomMember> custom({
+    Expression<String>? room,
+    Expression<String>? fingerprint,
+    Expression<String>? alias,
+    Expression<String>? deviceType,
+    Expression<String>? host,
+    Expression<int>? port,
+    Expression<int>? lastSeen,
+    Expression<int>? filesRev,
+    Expression<bool>? gone,
+    Expression<int>? changedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (room != null) 'room': room,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (alias != null) 'alias': alias,
+      if (deviceType != null) 'device_type': deviceType,
+      if (host != null) 'host': host,
+      if (port != null) 'port': port,
+      if (lastSeen != null) 'last_seen': lastSeen,
+      if (filesRev != null) 'files_rev': filesRev,
+      if (gone != null) 'gone': gone,
+      if (changedAt != null) 'changed_at': changedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavedRoomMembersCompanion copyWith({
+    Value<String>? room,
+    Value<String>? fingerprint,
+    Value<String>? alias,
+    Value<String>? deviceType,
+    Value<String?>? host,
+    Value<int?>? port,
+    Value<int?>? lastSeen,
+    Value<int>? filesRev,
+    Value<bool>? gone,
+    Value<int>? changedAt,
+    Value<int>? rowid,
+  }) {
+    return SavedRoomMembersCompanion(
+      room: room ?? this.room,
+      fingerprint: fingerprint ?? this.fingerprint,
+      alias: alias ?? this.alias,
+      deviceType: deviceType ?? this.deviceType,
+      host: host ?? this.host,
+      port: port ?? this.port,
+      lastSeen: lastSeen ?? this.lastSeen,
+      filesRev: filesRev ?? this.filesRev,
+      gone: gone ?? this.gone,
+      changedAt: changedAt ?? this.changedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (room.present) {
+      map['room'] = Variable<String>(room.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (alias.present) {
+      map['alias'] = Variable<String>(alias.value);
+    }
+    if (deviceType.present) {
+      map['device_type'] = Variable<String>(deviceType.value);
+    }
+    if (host.present) {
+      map['host'] = Variable<String>(host.value);
+    }
+    if (port.present) {
+      map['port'] = Variable<int>(port.value);
+    }
+    if (lastSeen.present) {
+      map['last_seen'] = Variable<int>(lastSeen.value);
+    }
+    if (filesRev.present) {
+      map['files_rev'] = Variable<int>(filesRev.value);
+    }
+    if (gone.present) {
+      map['gone'] = Variable<bool>(gone.value);
+    }
+    if (changedAt.present) {
+      map['changed_at'] = Variable<int>(changedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRoomMembersCompanion(')
+          ..write('room: $room, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('alias: $alias, ')
+          ..write('deviceType: $deviceType, ')
+          ..write('host: $host, ')
+          ..write('port: $port, ')
+          ..write('lastSeen: $lastSeen, ')
+          ..write('filesRev: $filesRev, ')
+          ..write('gone: $gone, ')
+          ..write('changedAt: $changedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SavedRoomFilesTable extends SavedRoomFiles
+    with TableInfo<$SavedRoomFilesTable, SavedRoomFile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedRoomFilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _roomMeta = const VerificationMeta('room');
+  @override
+  late final GeneratedColumn<String> room = GeneratedColumn<String>(
+    'room',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ownerMeta = const VerificationMeta('owner');
+  @override
+  late final GeneratedColumn<String> owner = GeneratedColumn<String>(
+    'owner',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sharedAtMeta = const VerificationMeta(
+    'sharedAt',
+  );
+  @override
+  late final GeneratedColumn<int> sharedAt = GeneratedColumn<int>(
+    'shared_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _thumbnailMeta = const VerificationMeta(
+    'thumbnail',
+  );
+  @override
+  late final GeneratedColumn<String> thumbnail = GeneratedColumn<String>(
+    'thumbnail',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _ownCopyMeta = const VerificationMeta(
+    'ownCopy',
+  );
+  @override
+  late final GeneratedColumn<bool> ownCopy = GeneratedColumn<bool>(
+    'own_copy',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("own_copy" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    room,
+    id,
+    owner,
+    name,
+    type,
+    size,
+    sharedAt,
+    thumbnail,
+    path,
+    ownCopy,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_room_files';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedRoomFile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('room')) {
+      context.handle(
+        _roomMeta,
+        room.isAcceptableOrUnknown(data['room']!, _roomMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_roomMeta);
+    }
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('owner')) {
+      context.handle(
+        _ownerMeta,
+        owner.isAcceptableOrUnknown(data['owner']!, _ownerMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_ownerMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeMeta);
+    }
+    if (data.containsKey('shared_at')) {
+      context.handle(
+        _sharedAtMeta,
+        sharedAt.isAcceptableOrUnknown(data['shared_at']!, _sharedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sharedAtMeta);
+    }
+    if (data.containsKey('thumbnail')) {
+      context.handle(
+        _thumbnailMeta,
+        thumbnail.isAcceptableOrUnknown(data['thumbnail']!, _thumbnailMeta),
+      );
+    }
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    }
+    if (data.containsKey('own_copy')) {
+      context.handle(
+        _ownCopyMeta,
+        ownCopy.isAcceptableOrUnknown(data['own_copy']!, _ownCopyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {room, id};
+  @override
+  SavedRoomFile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedRoomFile(
+      room: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}room'],
+      )!,
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      owner: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}owner'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      )!,
+      sharedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}shared_at'],
+      )!,
+      thumbnail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}thumbnail'],
+      ),
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      ),
+      ownCopy: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}own_copy'],
+      )!,
+    );
+  }
+
+  @override
+  $SavedRoomFilesTable createAlias(String alias) {
+    return $SavedRoomFilesTable(attachedDatabase, alias);
+  }
+}
+
+class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
+  final String room;
+  final String id;
+
+  /// Fingerprint of the device that shared it, and holds it.
+  final String owner;
+  final String name;
+  final String type;
+  final int size;
+  final int sharedAt;
+  final String? thumbnail;
+
+  /// Ours only: where the file is.
+  final String? path;
+
+  /// Ours only: [path] is a copy BIShare made for the room, deleted with it.
+  final bool ownCopy;
+  const SavedRoomFile({
+    required this.room,
+    required this.id,
+    required this.owner,
+    required this.name,
+    required this.type,
+    required this.size,
+    required this.sharedAt,
+    this.thumbnail,
+    this.path,
+    required this.ownCopy,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['room'] = Variable<String>(room);
+    map['id'] = Variable<String>(id);
+    map['owner'] = Variable<String>(owner);
+    map['name'] = Variable<String>(name);
+    map['type'] = Variable<String>(type);
+    map['size'] = Variable<int>(size);
+    map['shared_at'] = Variable<int>(sharedAt);
+    if (!nullToAbsent || thumbnail != null) {
+      map['thumbnail'] = Variable<String>(thumbnail);
+    }
+    if (!nullToAbsent || path != null) {
+      map['path'] = Variable<String>(path);
+    }
+    map['own_copy'] = Variable<bool>(ownCopy);
+    return map;
+  }
+
+  SavedRoomFilesCompanion toCompanion(bool nullToAbsent) {
+    return SavedRoomFilesCompanion(
+      room: Value(room),
+      id: Value(id),
+      owner: Value(owner),
+      name: Value(name),
+      type: Value(type),
+      size: Value(size),
+      sharedAt: Value(sharedAt),
+      thumbnail: thumbnail == null && nullToAbsent
+          ? const Value.absent()
+          : Value(thumbnail),
+      path: path == null && nullToAbsent ? const Value.absent() : Value(path),
+      ownCopy: Value(ownCopy),
+    );
+  }
+
+  factory SavedRoomFile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedRoomFile(
+      room: serializer.fromJson<String>(json['room']),
+      id: serializer.fromJson<String>(json['id']),
+      owner: serializer.fromJson<String>(json['owner']),
+      name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<String>(json['type']),
+      size: serializer.fromJson<int>(json['size']),
+      sharedAt: serializer.fromJson<int>(json['sharedAt']),
+      thumbnail: serializer.fromJson<String?>(json['thumbnail']),
+      path: serializer.fromJson<String?>(json['path']),
+      ownCopy: serializer.fromJson<bool>(json['ownCopy']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'room': serializer.toJson<String>(room),
+      'id': serializer.toJson<String>(id),
+      'owner': serializer.toJson<String>(owner),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String>(type),
+      'size': serializer.toJson<int>(size),
+      'sharedAt': serializer.toJson<int>(sharedAt),
+      'thumbnail': serializer.toJson<String?>(thumbnail),
+      'path': serializer.toJson<String?>(path),
+      'ownCopy': serializer.toJson<bool>(ownCopy),
+    };
+  }
+
+  SavedRoomFile copyWith({
+    String? room,
+    String? id,
+    String? owner,
+    String? name,
+    String? type,
+    int? size,
+    int? sharedAt,
+    Value<String?> thumbnail = const Value.absent(),
+    Value<String?> path = const Value.absent(),
+    bool? ownCopy,
+  }) => SavedRoomFile(
+    room: room ?? this.room,
+    id: id ?? this.id,
+    owner: owner ?? this.owner,
+    name: name ?? this.name,
+    type: type ?? this.type,
+    size: size ?? this.size,
+    sharedAt: sharedAt ?? this.sharedAt,
+    thumbnail: thumbnail.present ? thumbnail.value : this.thumbnail,
+    path: path.present ? path.value : this.path,
+    ownCopy: ownCopy ?? this.ownCopy,
+  );
+  SavedRoomFile copyWithCompanion(SavedRoomFilesCompanion data) {
+    return SavedRoomFile(
+      room: data.room.present ? data.room.value : this.room,
+      id: data.id.present ? data.id.value : this.id,
+      owner: data.owner.present ? data.owner.value : this.owner,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      size: data.size.present ? data.size.value : this.size,
+      sharedAt: data.sharedAt.present ? data.sharedAt.value : this.sharedAt,
+      thumbnail: data.thumbnail.present ? data.thumbnail.value : this.thumbnail,
+      path: data.path.present ? data.path.value : this.path,
+      ownCopy: data.ownCopy.present ? data.ownCopy.value : this.ownCopy,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRoomFile(')
+          ..write('room: $room, ')
+          ..write('id: $id, ')
+          ..write('owner: $owner, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('size: $size, ')
+          ..write('sharedAt: $sharedAt, ')
+          ..write('thumbnail: $thumbnail, ')
+          ..write('path: $path, ')
+          ..write('ownCopy: $ownCopy')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    room,
+    id,
+    owner,
+    name,
+    type,
+    size,
+    sharedAt,
+    thumbnail,
+    path,
+    ownCopy,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedRoomFile &&
+          other.room == this.room &&
+          other.id == this.id &&
+          other.owner == this.owner &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.size == this.size &&
+          other.sharedAt == this.sharedAt &&
+          other.thumbnail == this.thumbnail &&
+          other.path == this.path &&
+          other.ownCopy == this.ownCopy);
+}
+
+class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
+  final Value<String> room;
+  final Value<String> id;
+  final Value<String> owner;
+  final Value<String> name;
+  final Value<String> type;
+  final Value<int> size;
+  final Value<int> sharedAt;
+  final Value<String?> thumbnail;
+  final Value<String?> path;
+  final Value<bool> ownCopy;
+  final Value<int> rowid;
+  const SavedRoomFilesCompanion({
+    this.room = const Value.absent(),
+    this.id = const Value.absent(),
+    this.owner = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.size = const Value.absent(),
+    this.sharedAt = const Value.absent(),
+    this.thumbnail = const Value.absent(),
+    this.path = const Value.absent(),
+    this.ownCopy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SavedRoomFilesCompanion.insert({
+    required String room,
+    required String id,
+    required String owner,
+    required String name,
+    required String type,
+    required int size,
+    required int sharedAt,
+    this.thumbnail = const Value.absent(),
+    this.path = const Value.absent(),
+    this.ownCopy = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : room = Value(room),
+       id = Value(id),
+       owner = Value(owner),
+       name = Value(name),
+       type = Value(type),
+       size = Value(size),
+       sharedAt = Value(sharedAt);
+  static Insertable<SavedRoomFile> custom({
+    Expression<String>? room,
+    Expression<String>? id,
+    Expression<String>? owner,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<int>? size,
+    Expression<int>? sharedAt,
+    Expression<String>? thumbnail,
+    Expression<String>? path,
+    Expression<bool>? ownCopy,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (room != null) 'room': room,
+      if (id != null) 'id': id,
+      if (owner != null) 'owner': owner,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (size != null) 'size': size,
+      if (sharedAt != null) 'shared_at': sharedAt,
+      if (thumbnail != null) 'thumbnail': thumbnail,
+      if (path != null) 'path': path,
+      if (ownCopy != null) 'own_copy': ownCopy,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SavedRoomFilesCompanion copyWith({
+    Value<String>? room,
+    Value<String>? id,
+    Value<String>? owner,
+    Value<String>? name,
+    Value<String>? type,
+    Value<int>? size,
+    Value<int>? sharedAt,
+    Value<String?>? thumbnail,
+    Value<String?>? path,
+    Value<bool>? ownCopy,
+    Value<int>? rowid,
+  }) {
+    return SavedRoomFilesCompanion(
+      room: room ?? this.room,
+      id: id ?? this.id,
+      owner: owner ?? this.owner,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      size: size ?? this.size,
+      sharedAt: sharedAt ?? this.sharedAt,
+      thumbnail: thumbnail ?? this.thumbnail,
+      path: path ?? this.path,
+      ownCopy: ownCopy ?? this.ownCopy,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (room.present) {
+      map['room'] = Variable<String>(room.value);
+    }
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (owner.present) {
+      map['owner'] = Variable<String>(owner.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (sharedAt.present) {
+      map['shared_at'] = Variable<int>(sharedAt.value);
+    }
+    if (thumbnail.present) {
+      map['thumbnail'] = Variable<String>(thumbnail.value);
+    }
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (ownCopy.present) {
+      map['own_copy'] = Variable<bool>(ownCopy.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedRoomFilesCompanion(')
+          ..write('room: $room, ')
+          ..write('id: $id, ')
+          ..write('owner: $owner, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('size: $size, ')
+          ..write('sharedAt: $sharedAt, ')
+          ..write('thumbnail: $thumbnail, ')
+          ..write('path: $path, ')
+          ..write('ownCopy: $ownCopy, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -7843,8 +9537,14 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $VaultStateTable vaultState = $VaultStateTable(this);
   late final $VaultBackedUpAssetsTable vaultBackedUpAssets =
       $VaultBackedUpAssetsTable(this);
+  late final $SavedRoomsTable savedRooms = $SavedRoomsTable(this);
+  late final $SavedRoomMembersTable savedRoomMembers = $SavedRoomMembersTable(
+    this,
+  );
+  late final $SavedRoomFilesTable savedRoomFiles = $SavedRoomFilesTable(this);
   late final SyncDao syncDao = SyncDao(this as AppDatabase);
   late final VaultDao vaultDao = VaultDao(this as AppDatabase);
+  late final SavedRoomDao savedRoomDao = SavedRoomDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7865,6 +9565,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     vaultTransfers,
     vaultState,
     vaultBackedUpAssets,
+    savedRooms,
+    savedRoomMembers,
+    savedRoomFiles,
   ];
 }
 
@@ -11949,6 +13652,872 @@ typedef $$VaultBackedUpAssetsTableProcessedTableManager =
       VaultBackedUpAsset,
       PrefetchHooks Function()
     >;
+typedef $$SavedRoomsTableCreateCompanionBuilder =
+    SavedRoomsCompanion Function({
+      required String tag,
+      required String name,
+      required int nameAt,
+      required int createdAt,
+      Value<int?> expiresAt,
+      Value<int> expiresSetAt,
+      Value<int> filesRev,
+      Value<int> rowid,
+    });
+typedef $$SavedRoomsTableUpdateCompanionBuilder =
+    SavedRoomsCompanion Function({
+      Value<String> tag,
+      Value<String> name,
+      Value<int> nameAt,
+      Value<int> createdAt,
+      Value<int?> expiresAt,
+      Value<int> expiresSetAt,
+      Value<int> filesRev,
+      Value<int> rowid,
+    });
+
+class $$SavedRoomsTableFilterComposer
+    extends Composer<_$AppDatabase, $SavedRoomsTable> {
+  $$SavedRoomsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get tag => $composableBuilder(
+    column: $table.tag,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get nameAt => $composableBuilder(
+    column: $table.nameAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get expiresSetAt => $composableBuilder(
+    column: $table.expiresSetAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get filesRev => $composableBuilder(
+    column: $table.filesRev,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SavedRoomsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavedRoomsTable> {
+  $$SavedRoomsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get tag => $composableBuilder(
+    column: $table.tag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get nameAt => $composableBuilder(
+    column: $table.nameAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresAt => $composableBuilder(
+    column: $table.expiresAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get expiresSetAt => $composableBuilder(
+    column: $table.expiresSetAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get filesRev => $composableBuilder(
+    column: $table.filesRev,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SavedRoomsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavedRoomsTable> {
+  $$SavedRoomsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get tag =>
+      $composableBuilder(column: $table.tag, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get nameAt =>
+      $composableBuilder(column: $table.nameAt, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get expiresAt =>
+      $composableBuilder(column: $table.expiresAt, builder: (column) => column);
+
+  GeneratedColumn<int> get expiresSetAt => $composableBuilder(
+    column: $table.expiresSetAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get filesRev =>
+      $composableBuilder(column: $table.filesRev, builder: (column) => column);
+}
+
+class $$SavedRoomsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavedRoomsTable,
+          SavedRoom,
+          $$SavedRoomsTableFilterComposer,
+          $$SavedRoomsTableOrderingComposer,
+          $$SavedRoomsTableAnnotationComposer,
+          $$SavedRoomsTableCreateCompanionBuilder,
+          $$SavedRoomsTableUpdateCompanionBuilder,
+          (
+            SavedRoom,
+            BaseReferences<_$AppDatabase, $SavedRoomsTable, SavedRoom>,
+          ),
+          SavedRoom,
+          PrefetchHooks Function()
+        > {
+  $$SavedRoomsTableTableManager(_$AppDatabase db, $SavedRoomsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedRoomsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedRoomsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedRoomsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> tag = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> nameAt = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int?> expiresAt = const Value.absent(),
+                Value<int> expiresSetAt = const Value.absent(),
+                Value<int> filesRev = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedRoomsCompanion(
+                tag: tag,
+                name: name,
+                nameAt: nameAt,
+                createdAt: createdAt,
+                expiresAt: expiresAt,
+                expiresSetAt: expiresSetAt,
+                filesRev: filesRev,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String tag,
+                required String name,
+                required int nameAt,
+                required int createdAt,
+                Value<int?> expiresAt = const Value.absent(),
+                Value<int> expiresSetAt = const Value.absent(),
+                Value<int> filesRev = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedRoomsCompanion.insert(
+                tag: tag,
+                name: name,
+                nameAt: nameAt,
+                createdAt: createdAt,
+                expiresAt: expiresAt,
+                expiresSetAt: expiresSetAt,
+                filesRev: filesRev,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavedRoomsTable, SavedRoom>(table),
+                  BaseReferences<_$AppDatabase, $SavedRoomsTable, SavedRoom>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SavedRoomsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavedRoomsTable,
+      SavedRoom,
+      $$SavedRoomsTableFilterComposer,
+      $$SavedRoomsTableOrderingComposer,
+      $$SavedRoomsTableAnnotationComposer,
+      $$SavedRoomsTableCreateCompanionBuilder,
+      $$SavedRoomsTableUpdateCompanionBuilder,
+      (SavedRoom, BaseReferences<_$AppDatabase, $SavedRoomsTable, SavedRoom>),
+      SavedRoom,
+      PrefetchHooks Function()
+    >;
+typedef $$SavedRoomMembersTableCreateCompanionBuilder =
+    SavedRoomMembersCompanion Function({
+      required String room,
+      required String fingerprint,
+      required String alias,
+      required String deviceType,
+      Value<String?> host,
+      Value<int?> port,
+      Value<int?> lastSeen,
+      Value<int> filesRev,
+      Value<bool> gone,
+      required int changedAt,
+      Value<int> rowid,
+    });
+typedef $$SavedRoomMembersTableUpdateCompanionBuilder =
+    SavedRoomMembersCompanion Function({
+      Value<String> room,
+      Value<String> fingerprint,
+      Value<String> alias,
+      Value<String> deviceType,
+      Value<String?> host,
+      Value<int?> port,
+      Value<int?> lastSeen,
+      Value<int> filesRev,
+      Value<bool> gone,
+      Value<int> changedAt,
+      Value<int> rowid,
+    });
+
+class $$SavedRoomMembersTableFilterComposer
+    extends Composer<_$AppDatabase, $SavedRoomMembersTable> {
+  $$SavedRoomMembersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get room => $composableBuilder(
+    column: $table.room,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alias => $composableBuilder(
+    column: $table.alias,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get deviceType => $composableBuilder(
+    column: $table.deviceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get host => $composableBuilder(
+    column: $table.host,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get port => $composableBuilder(
+    column: $table.port,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastSeen => $composableBuilder(
+    column: $table.lastSeen,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get filesRev => $composableBuilder(
+    column: $table.filesRev,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get gone => $composableBuilder(
+    column: $table.gone,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SavedRoomMembersTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavedRoomMembersTable> {
+  $$SavedRoomMembersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get room => $composableBuilder(
+    column: $table.room,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alias => $composableBuilder(
+    column: $table.alias,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get deviceType => $composableBuilder(
+    column: $table.deviceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get host => $composableBuilder(
+    column: $table.host,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get port => $composableBuilder(
+    column: $table.port,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastSeen => $composableBuilder(
+    column: $table.lastSeen,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get filesRev => $composableBuilder(
+    column: $table.filesRev,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get gone => $composableBuilder(
+    column: $table.gone,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get changedAt => $composableBuilder(
+    column: $table.changedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SavedRoomMembersTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavedRoomMembersTable> {
+  $$SavedRoomMembersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get room =>
+      $composableBuilder(column: $table.room, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get alias =>
+      $composableBuilder(column: $table.alias, builder: (column) => column);
+
+  GeneratedColumn<String> get deviceType => $composableBuilder(
+    column: $table.deviceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get host =>
+      $composableBuilder(column: $table.host, builder: (column) => column);
+
+  GeneratedColumn<int> get port =>
+      $composableBuilder(column: $table.port, builder: (column) => column);
+
+  GeneratedColumn<int> get lastSeen =>
+      $composableBuilder(column: $table.lastSeen, builder: (column) => column);
+
+  GeneratedColumn<int> get filesRev =>
+      $composableBuilder(column: $table.filesRev, builder: (column) => column);
+
+  GeneratedColumn<bool> get gone =>
+      $composableBuilder(column: $table.gone, builder: (column) => column);
+
+  GeneratedColumn<int> get changedAt =>
+      $composableBuilder(column: $table.changedAt, builder: (column) => column);
+}
+
+class $$SavedRoomMembersTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavedRoomMembersTable,
+          SavedRoomMember,
+          $$SavedRoomMembersTableFilterComposer,
+          $$SavedRoomMembersTableOrderingComposer,
+          $$SavedRoomMembersTableAnnotationComposer,
+          $$SavedRoomMembersTableCreateCompanionBuilder,
+          $$SavedRoomMembersTableUpdateCompanionBuilder,
+          (
+            SavedRoomMember,
+            BaseReferences<
+              _$AppDatabase,
+              $SavedRoomMembersTable,
+              SavedRoomMember
+            >,
+          ),
+          SavedRoomMember,
+          PrefetchHooks Function()
+        > {
+  $$SavedRoomMembersTableTableManager(
+    _$AppDatabase db,
+    $SavedRoomMembersTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedRoomMembersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedRoomMembersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedRoomMembersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> room = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<String> alias = const Value.absent(),
+                Value<String> deviceType = const Value.absent(),
+                Value<String?> host = const Value.absent(),
+                Value<int?> port = const Value.absent(),
+                Value<int?> lastSeen = const Value.absent(),
+                Value<int> filesRev = const Value.absent(),
+                Value<bool> gone = const Value.absent(),
+                Value<int> changedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedRoomMembersCompanion(
+                room: room,
+                fingerprint: fingerprint,
+                alias: alias,
+                deviceType: deviceType,
+                host: host,
+                port: port,
+                lastSeen: lastSeen,
+                filesRev: filesRev,
+                gone: gone,
+                changedAt: changedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String room,
+                required String fingerprint,
+                required String alias,
+                required String deviceType,
+                Value<String?> host = const Value.absent(),
+                Value<int?> port = const Value.absent(),
+                Value<int?> lastSeen = const Value.absent(),
+                Value<int> filesRev = const Value.absent(),
+                Value<bool> gone = const Value.absent(),
+                required int changedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SavedRoomMembersCompanion.insert(
+                room: room,
+                fingerprint: fingerprint,
+                alias: alias,
+                deviceType: deviceType,
+                host: host,
+                port: port,
+                lastSeen: lastSeen,
+                filesRev: filesRev,
+                gone: gone,
+                changedAt: changedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavedRoomMembersTable, SavedRoomMember>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SavedRoomMembersTable,
+                    SavedRoomMember
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SavedRoomMembersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavedRoomMembersTable,
+      SavedRoomMember,
+      $$SavedRoomMembersTableFilterComposer,
+      $$SavedRoomMembersTableOrderingComposer,
+      $$SavedRoomMembersTableAnnotationComposer,
+      $$SavedRoomMembersTableCreateCompanionBuilder,
+      $$SavedRoomMembersTableUpdateCompanionBuilder,
+      (
+        SavedRoomMember,
+        BaseReferences<_$AppDatabase, $SavedRoomMembersTable, SavedRoomMember>,
+      ),
+      SavedRoomMember,
+      PrefetchHooks Function()
+    >;
+typedef $$SavedRoomFilesTableCreateCompanionBuilder =
+    SavedRoomFilesCompanion Function({
+      required String room,
+      required String id,
+      required String owner,
+      required String name,
+      required String type,
+      required int size,
+      required int sharedAt,
+      Value<String?> thumbnail,
+      Value<String?> path,
+      Value<bool> ownCopy,
+      Value<int> rowid,
+    });
+typedef $$SavedRoomFilesTableUpdateCompanionBuilder =
+    SavedRoomFilesCompanion Function({
+      Value<String> room,
+      Value<String> id,
+      Value<String> owner,
+      Value<String> name,
+      Value<String> type,
+      Value<int> size,
+      Value<int> sharedAt,
+      Value<String?> thumbnail,
+      Value<String?> path,
+      Value<bool> ownCopy,
+      Value<int> rowid,
+    });
+
+class $$SavedRoomFilesTableFilterComposer
+    extends Composer<_$AppDatabase, $SavedRoomFilesTable> {
+  $$SavedRoomFilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get room => $composableBuilder(
+    column: $table.room,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sharedAt => $composableBuilder(
+    column: $table.sharedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get ownCopy => $composableBuilder(
+    column: $table.ownCopy,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SavedRoomFilesTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavedRoomFilesTable> {
+  $$SavedRoomFilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get room => $composableBuilder(
+    column: $table.room,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get owner => $composableBuilder(
+    column: $table.owner,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sharedAt => $composableBuilder(
+    column: $table.sharedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnail => $composableBuilder(
+    column: $table.thumbnail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get ownCopy => $composableBuilder(
+    column: $table.ownCopy,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SavedRoomFilesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavedRoomFilesTable> {
+  $$SavedRoomFilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get room =>
+      $composableBuilder(column: $table.room, builder: (column) => column);
+
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get owner =>
+      $composableBuilder(column: $table.owner, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<int> get sharedAt =>
+      $composableBuilder(column: $table.sharedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbnail =>
+      $composableBuilder(column: $table.thumbnail, builder: (column) => column);
+
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<bool> get ownCopy =>
+      $composableBuilder(column: $table.ownCopy, builder: (column) => column);
+}
+
+class $$SavedRoomFilesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavedRoomFilesTable,
+          SavedRoomFile,
+          $$SavedRoomFilesTableFilterComposer,
+          $$SavedRoomFilesTableOrderingComposer,
+          $$SavedRoomFilesTableAnnotationComposer,
+          $$SavedRoomFilesTableCreateCompanionBuilder,
+          $$SavedRoomFilesTableUpdateCompanionBuilder,
+          (
+            SavedRoomFile,
+            BaseReferences<_$AppDatabase, $SavedRoomFilesTable, SavedRoomFile>,
+          ),
+          SavedRoomFile,
+          PrefetchHooks Function()
+        > {
+  $$SavedRoomFilesTableTableManager(
+    _$AppDatabase db,
+    $SavedRoomFilesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedRoomFilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedRoomFilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedRoomFilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> room = const Value.absent(),
+                Value<String> id = const Value.absent(),
+                Value<String> owner = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<int> sharedAt = const Value.absent(),
+                Value<String?> thumbnail = const Value.absent(),
+                Value<String?> path = const Value.absent(),
+                Value<bool> ownCopy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedRoomFilesCompanion(
+                room: room,
+                id: id,
+                owner: owner,
+                name: name,
+                type: type,
+                size: size,
+                sharedAt: sharedAt,
+                thumbnail: thumbnail,
+                path: path,
+                ownCopy: ownCopy,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String room,
+                required String id,
+                required String owner,
+                required String name,
+                required String type,
+                required int size,
+                required int sharedAt,
+                Value<String?> thumbnail = const Value.absent(),
+                Value<String?> path = const Value.absent(),
+                Value<bool> ownCopy = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SavedRoomFilesCompanion.insert(
+                room: room,
+                id: id,
+                owner: owner,
+                name: name,
+                type: type,
+                size: size,
+                sharedAt: sharedAt,
+                thumbnail: thumbnail,
+                path: path,
+                ownCopy: ownCopy,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavedRoomFilesTable, SavedRoomFile>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SavedRoomFilesTable,
+                    SavedRoomFile
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SavedRoomFilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavedRoomFilesTable,
+      SavedRoomFile,
+      $$SavedRoomFilesTableFilterComposer,
+      $$SavedRoomFilesTableOrderingComposer,
+      $$SavedRoomFilesTableAnnotationComposer,
+      $$SavedRoomFilesTableCreateCompanionBuilder,
+      $$SavedRoomFilesTableUpdateCompanionBuilder,
+      (
+        SavedRoomFile,
+        BaseReferences<_$AppDatabase, $SavedRoomFilesTable, SavedRoomFile>,
+      ),
+      SavedRoomFile,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -11983,4 +14552,10 @@ class $AppDatabaseManager {
       $$VaultStateTableTableManager(_db, _db.vaultState);
   $$VaultBackedUpAssetsTableTableManager get vaultBackedUpAssets =>
       $$VaultBackedUpAssetsTableTableManager(_db, _db.vaultBackedUpAssets);
+  $$SavedRoomsTableTableManager get savedRooms =>
+      $$SavedRoomsTableTableManager(_db, _db.savedRooms);
+  $$SavedRoomMembersTableTableManager get savedRoomMembers =>
+      $$SavedRoomMembersTableTableManager(_db, _db.savedRoomMembers);
+  $$SavedRoomFilesTableTableManager get savedRoomFiles =>
+      $$SavedRoomFilesTableTableManager(_db, _db.savedRoomFiles);
 }

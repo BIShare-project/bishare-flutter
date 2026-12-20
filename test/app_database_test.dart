@@ -521,7 +521,7 @@ void main() {
 
     // Back to v6: none of the Live Photo columns existed then.
     final db = AppDatabase(NativeDatabase(file, setup: (raw) {
-      if (raw.userVersion != 8) return;
+      if (raw.userVersion != 9) return;
       raw.execute('ALTER TABLE transfer_records DROP COLUMN live_group;');
       raw.execute('ALTER TABLE vault_objects DROP COLUMN live_group;');
       raw.execute('ALTER TABLE vault_transfers DROP COLUMN live_group;');
@@ -558,7 +558,7 @@ void main() {
 
     // Back to v7: the Drive columns did not exist then.
     final db = AppDatabase(NativeDatabase(file, setup: (raw) {
-      if (raw.userVersion != 8) return;
+      if (raw.userVersion != 9) return;
       raw.execute('ALTER TABLE vault_objects DROP COLUMN live_group;');
       raw.execute('ALTER TABLE vault_transfers DROP COLUMN live_group;');
       raw.userVersion = 7;
@@ -596,10 +596,48 @@ void main() {
     await first.close();
 
     final db = AppDatabase(NativeDatabase(file, setup: (raw) {
-      if (raw.userVersion == 8) raw.userVersion = 6;
+      if (raw.userVersion == 9) raw.userVersion = 6;
     }));
     final rows = await db.watchReceived().first;
     expect(rows.map((r) => r.fileName), ['kept.jpg']);
     await db.close();
+  });
+
+  test('migration v8→v9: adds the saved rooms, keeps v8 data', () async {
+    final dir = await Directory.systemTemp.createTemp('bishare_db_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/app.db');
+
+    final first = AppDatabase(NativeDatabase(file));
+    await first.insertRecord(
+      TransferRecordsCompanion.insert(
+        fileName: 'kept.jpg',
+        fileSize: 1,
+        direction: 'received',
+        deviceAlias: 'Phone',
+        timestamp: DateTime(2026),
+        liveGroup: const Value('g'),
+      ),
+    );
+    await first.close();
+
+    final upgraded = AppDatabase(
+      NativeDatabase(
+        file,
+        setup: (raw) {
+          if (raw.userVersion != 9) return;
+          raw.execute('DROP TABLE saved_rooms;');
+          raw.execute('DROP TABLE saved_room_members;');
+          raw.execute('DROP TABLE saved_room_files;');
+          raw.userVersion = 8;
+        },
+      ),
+    );
+    expect((await upgraded.watchReceived().first).single.liveGroup, 'g');
+    await upgraded.savedRoomDao.putRoom(
+      SavedRoomsCompanion.insert(tag: 'r1', name: 'Home', nameAt: 1, createdAt: 1),
+    );
+    expect(await upgraded.savedRoomDao.load(), hasLength(1));
+    await upgraded.close();
   });
 }

@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
+import 'saved_room_tables.dart';
 import 'sync_tables.dart';
 import 'vault_tables.dart';
 
@@ -94,8 +95,12 @@ class ClipboardHistory extends Table {
     VaultTransfers,
     VaultState,
     VaultBackedUpAssets,
+    // Saved rooms (schemaVersion 9) — see saved_room_tables.dart.
+    SavedRooms,
+    SavedRoomMembers,
+    SavedRoomFiles,
   ],
-  daos: [SyncDao, VaultDao],
+  daos: [SyncDao, VaultDao, SavedRoomDao],
 )
 class AppDatabase extends _$AppDatabase {
   /// Pass a custom [executor] in tests (e.g. `NativeDatabase.memory()`); the app
@@ -112,7 +117,7 @@ class AppDatabase extends _$AppDatabase {
       );
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   /// The ONE incremental upgrade path. Every future schema bump adds its own
   /// `if (from < N)` block below (from < 4, from < 5, …) — never edit or
@@ -181,6 +186,12 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(table, column);
           }
         }
+      }
+      if (from < 9) {
+        // Saved rooms (saved-rooms-plan.md). Additive.
+        await m.createTable(savedRooms);
+        await m.createTable(savedRoomMembers);
+        await m.createTable(savedRoomFiles);
       }
     },
   );
