@@ -101,6 +101,9 @@ class DiscoveryService {
 
   bool get isRunning => _discovery != null;
 
+  /// Others can find this device (it is not set to Hidden).
+  bool get advertising => _advertise;
+
   /// Runs [op] after any in-flight lifecycle transition completes. Errors are
   /// isolated so one failed op can't poison the queue for the next.
   Future<void> _serialize(Future<void> Function() op) {

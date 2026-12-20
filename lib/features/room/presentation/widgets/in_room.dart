@@ -13,6 +13,7 @@ import '../../../../core/io/picked_mtime.dart';
 import '../../../../core/ui/app_ui.dart';
 import '../../../remote/data/cloud_transfer_service.dart'
     show describeDownloadError;
+import '../../data/room_activity.dart';
 import '../../domain/room_models.dart';
 import '../room_cubit.dart';
 import 'room_file_row.dart';
@@ -34,60 +35,16 @@ class InRoom extends StatelessWidget {
       _CodeCard(session: session, security: state.security),
       if (state.members.isNotEmpty) ...[
         AppSectionHeader('room.members'.tr()),
-        _Members(members: state.members),
+        RoomPeople(
+          people: [
+            for (final m in state.members) RoomPerson(m.alias, m.deviceType),
+          ],
+        ),
       ],
     ];
     final files = <Widget>[
-      Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: AppButton(
-                label: 'room.photos'.tr(),
-                icon: AppIcons.image,
-                variant: AppButtonVariant.secondary,
-                onPressed: () => _pick(context, media: true),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: AppButton(
-                label: 'room.files'.tr(),
-                icon: AppIcons.folder,
-                variant: AppButtonVariant.secondary,
-                onPressed: () => _pick(context, media: false),
-              ),
-            ),
-          ],
-        ),
-      ),
-      if (state.uploadingLabel != null)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: 14,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: t.accent,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'room.uploading'.tr(
-                    namedArgs: {'label': '${state.uploadingLabel}'},
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppType.secondary.copyWith(color: t.text2),
-                ),
-              ),
-            ],
-          ),
-        ),
+      RoomPickButtons(onPick: (media) => _pick(context, media: media)),
+      _Uploads(state: state),
       const SizedBox(height: 8),
       AppSectionHeader('room.shared_files'.tr()),
       if (state.files.isEmpty)
@@ -97,15 +54,24 @@ class InRoom extends StatelessWidget {
           message: 'room.no_files_hint'.tr(),
         )
       else
-        for (var i = 0; i < state.files.length; i++) ...[
-          if (i > 0) const AppRowDivider(indent: 70),
-          RoomFileRow(
-            file: state.files[i],
-            isMine: state.files[i].ownerFingerprint == me,
-            onDownload: () => _download(context, state.files[i]),
-            onOpen: () => _open(context, state.files[i]),
+        ValueListenableBuilder(
+          valueListenable: getIt<RoomActivity>().live,
+          builder: (context, live, _) => Column(
+            children: [
+              for (final (i, f) in state.files.indexed) ...[
+                if (i > 0) const AppRowDivider(indent: 70),
+                RoomFileRow(
+                  key: ValueKey(f.id),
+                  file: f,
+                  isMine: f.ownerFingerprint == me,
+                  transfer: live.where((t) => t.fileId == f.id).firstOrNull,
+                  onDownload: () => _download(context, f),
+                  onOpen: () => _open(context, f),
+                ),
+              ],
+            ],
           ),
-        ],
+        ),
     ];
     return Column(
       children: [
@@ -419,50 +385,183 @@ class _ReconnectingLine extends StatelessWidget {
   }
 }
 
-/// Who is in the room: a round device icon and the name, side by side.
-class _Members extends StatelessWidget {
-  const _Members({required this.members});
-  final List<RoomMember> members;
+/// Someone in a room, as [RoomPeople] shows them.
+class RoomPerson {
+  const RoomPerson(this.alias, this.deviceType, {this.here = true});
+  final String alias;
+  final String deviceType;
+
+  /// A device of a saved room that is away is drawn pale.
+  final bool here;
+}
+
+/// Who is in the room: a round device icon and the name, side by side, and a
+/// plus at the end where more can be added.
+class RoomPeople extends StatelessWidget {
+  const RoomPeople({super.key, required this.people, this.onAdd});
+  final List<RoomPerson> people;
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
+    final add = onAdd;
     return SizedBox(
       height: 76,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 14),
-        itemCount: members.length,
+        itemCount: people.length + (add == null ? 0 : 1),
         separatorBuilder: (_, _) => const SizedBox(width: 12),
-        itemBuilder: (context, i) => SizedBox(
-          width: 64,
-          child: Column(
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: t.accentSoft,
-                  shape: BoxShape.circle,
-                ),
-                child: AppSvgIcon(
-                  iconForDevice(members[i].deviceType),
-                  size: 21,
-                  color: t.accent,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                members[i].alias,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: AppType.small.copyWith(color: t.text),
-              ),
-            ],
+        itemBuilder: (context, i) {
+          if (i == people.length) {
+            return _circle(
+              context,
+              icon: AppIcons.inviteUser,
+              label: 'room.add_short'.tr(),
+              glyph: t.text2,
+              fill: t.sunken,
+              onTap: add,
+            );
+          }
+          final p = people[i];
+          return Semantics(
+            // Said, not only shown by the colour.
+            value: p.here ? null : 'room.saved_away'.tr(),
+            child: _circle(
+              context,
+              icon: iconForDevice(p.deviceType),
+              label: p.alias,
+              glyph: p.here ? t.accent : t.text3,
+              fill: p.here ? t.accentSoft : t.sunken,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  static Widget _circle(
+    BuildContext context, {
+    required String icon,
+    required String label,
+    required Color glyph,
+    required Color fill,
+    VoidCallback? onTap,
+  }) => SizedBox(
+    width: 64,
+    child: Column(
+      children: [
+        Material(
+          color: fill,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(child: AppSvgIcon(icon, size: 21, color: glyph)),
+            ),
           ),
         ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
+          style: AppType.small.copyWith(color: context.tokens.text),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Adding photos, or any files.
+class RoomPickButtons extends StatelessWidget {
+  const RoomPickButtons({super.key, required this.onPick});
+  final void Function(bool media) onPick;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(14, 14, 14, 4),
+    child: Row(
+      children: [
+        Expanded(
+          child: AppButton(
+            label: 'room.photos'.tr(),
+            icon: AppIcons.image,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => onPick(true),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: AppButton(
+            label: 'room.files'.tr(),
+            icon: AppIcons.folder,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => onPick(false),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// What is being added to the room: our own files with how far they are, or
+/// what another member is adding.
+class _Uploads extends StatelessWidget {
+  const _Uploads({required this.state});
+  final RoomState state;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: getIt<RoomActivity>().live,
+    builder: (context, live, _) {
+      final listed = {for (final f in state.files) f.id};
+      final other = state.uploadingLabel;
+      return Column(
+        children: [
+          for (final t in live)
+            // On its way into the room; a listed file shows it in its row.
+            if (t.sending && t.alias.isEmpty && !listed.contains(t.fileId))
+              _line(
+                context,
+                t.name,
+                value: t.total == 0 ? null : t.done / t.total,
+              ),
+          if (other != null) _line(context, other),
+        ],
+      );
+    },
+  );
+
+  static Widget _line(BuildContext context, String label, {double? value}) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 14,
+            child: CircularProgressIndicator(
+              value: value,
+              strokeWidth: 2,
+              color: t.accent,
+              backgroundColor: value == null ? null : t.line,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'room.uploading'.tr(namedArgs: {'label': label}),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppType.secondary.copyWith(color: t.text2),
+            ),
+          ),
+        ],
       ),
     );
   }

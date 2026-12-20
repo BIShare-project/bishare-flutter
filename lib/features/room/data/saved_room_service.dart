@@ -389,6 +389,12 @@ class SavedRoomService {
     await _ownFilesChanged(room);
   }
 
+  /// Where our own file [id] can be read now; null when it is not ours.
+  Future<String?> ownPath(String tag, String id) async {
+    final f = _rooms[tag]?.files[id];
+    return f == null || f.owner != _identity.fingerprint ? null : _pathOf(f);
+  }
+
   /// Our own file [f], where it can be read now.
   Future<String?> _pathOf(SavedRoomFile f) async {
     final bookmark = f.bookmark;

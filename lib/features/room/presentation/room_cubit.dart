@@ -11,11 +11,21 @@ import '../data/room_activity.dart';
 import '../data/room_e2e.dart' show RoomE2E;
 import '../data/room_service.dart';
 import '../../../core/io/file_thumbnail.dart';
+import '../data/saved_room_pairing.dart';
+import '../data/saved_room_service.dart';
 import '../data/webrtc_room_service.dart';
 import '../domain/room_models.dart';
 import '../../../core/review/review_prompter.dart';
 
-enum RoomStatus { lobby, connecting, inRoom, error }
+enum RoomStatus {
+  lobby,
+  connecting,
+
+  /// Waiting to be let into a saved room; see [RoomState.asking].
+  asking,
+  inRoom,
+  error,
+}
 
 /// Immutable room screen state.
 class RoomState {
@@ -31,6 +41,8 @@ class RoomState {
     this.webRoomCode,
     this.security = RoomSecurity.unknown,
     this.reconnecting = false,
+    this.asking,
+    this.joined,
   });
 
   final RoomStatus status;
@@ -61,6 +73,12 @@ class RoomState {
 
   /// The room can't be reached right now; the service keeps trying.
   final bool reconnecting;
+
+  /// Our request to join a saved room, while [RoomStatus.asking].
+  final PendingJoin? asking;
+
+  /// One-shot: the tag of the saved room just joined, for the UI to open.
+  final String? joined;
 
   bool get isHost => session?.isHost ?? false;
 
@@ -95,8 +113,13 @@ class RoomState {
 /// Drives the Rooms screen: create/join a remote room, keep members + shared
 /// files live over the WebSocket, add + download files.
 class RoomCubit extends Cubit<RoomState> {
-  RoomCubit(this._remote, this._local, this._webrtc, this._activity)
-    : super(const RoomState()) {
+  RoomCubit(
+    this._remote,
+    this._local,
+    this._webrtc,
+    this._saved,
+    this._activity,
+  ) : super(const RoomState()) {
     _remoteSub = _remote.events.listen(_onEvent);
     _localSub = _local.events.listen(_onEvent);
     _webrtcSub = _webrtc.events.listen(_onEvent);
@@ -105,6 +128,7 @@ class RoomCubit extends Cubit<RoomState> {
   final RoomService _remote;
   final LocalRoomService _local;
   final WebrtcRoomService _webrtc;
+  final SavedRoomService _saved;
   final RoomActivity _activity;
   late final StreamSubscription<RoomEvent> _remoteSub;
   late final StreamSubscription<RoomEvent> _localSub;
@@ -184,15 +208,16 @@ class RoomCubit extends Cubit<RoomState> {
     final done = Completer<void>();
     var localMissed = false;
     var webrtcMissed = false;
+    var savedMissed = false;
     Object? remoteError;
 
-    // Only surface an error once ALL THREE realms (Bonjour, WebRTC P2P, relay)
+    // Only surface an error once ALL realms (Bonjour, WebRTC P2P, saved rooms, relay)
     // have given up; prefer the remote error message (a genuine local-only room
     // fails remote with 404, and a genuine remote room is what the user most
     // likely meant).
-    void failIfBothDone() {
+    void failIfAllMissed() {
       if (done.isCompleted) return;
-      if (localMissed && webrtcMissed && remoteError != null) {
+      if (localMissed && webrtcMissed && savedMissed && remoteError != null) {
         done.completeError(remoteError!);
       }
     }
@@ -219,14 +244,14 @@ class RoomCubit extends Cubit<RoomState> {
           done.complete();
         } else {
           localMissed = true;
-          failIfBothDone();
+          failIfAllMissed();
         }
       }).catchError((Object _) {
         // joinLocal is self-guarding and shouldn't throw; treat any escape as
         // "no local room" so the remote result can still win.
         if (done.isCompleted) return;
         localMissed = true;
-        failIfBothDone();
+        failIfAllMissed();
       }),
     );
 
@@ -252,7 +277,7 @@ class RoomCubit extends Cubit<RoomState> {
       }).catchError((Object e) {
         if (done.isCompleted) return;
         remoteError = e;
-        failIfBothDone();
+        failIfAllMissed();
       }),
     );
 
@@ -286,13 +311,38 @@ class RoomCubit extends Cubit<RoomState> {
           done.complete();
         } else {
           webrtcMissed = true;
-          failIfBothDone();
+          failIfAllMissed();
         }
       }).catchError((Object _) {
         if (done.isCompleted) return;
         webrtcMissed = true;
-        failIfBothDone();
+        failIfAllMissed();
       }),
+    );
+
+    // A device nearby that is adding devices to one of its saved rooms.
+    unawaited(
+      _saved.pairing
+          .ask(trimmed, timeout: const Duration(seconds: 4))
+          .then((join) {
+            if (done.isCompleted) {
+              join?.cancel();
+              return;
+            }
+            if (join != null) {
+              emit(RoomState(status: RoomStatus.asking, asking: join));
+              unawaited(_waitForAnswer(join));
+              done.complete();
+            } else {
+              savedMissed = true;
+              failIfAllMissed();
+            }
+          })
+          .catchError((Object _) {
+            if (done.isCompleted) return;
+            savedMissed = true;
+            failIfAllMissed();
+          }),
     );
 
     try {
@@ -317,6 +367,26 @@ class RoomCubit extends Cubit<RoomState> {
         ),
       );
     }
+  }
+
+  Future<void> _waitForAnswer(PendingJoin join) async {
+    final room = await join.done;
+    if (isClosed || !identical(state.asking, join)) return; // given up here
+    emit(
+      room != null
+          ? RoomState(joined: room.tag)
+          : RoomState(
+              status: RoomStatus.error,
+              error: 'room.saved_refused'.tr(namedArgs: {'device': join.alias}),
+            ),
+    );
+  }
+
+  /// Gives up waiting to be let into a saved room.
+  void stopAsking() {
+    final join = state.asking;
+    emit(const RoomState());
+    join?.cancel();
   }
 
   void _onEvent(RoomEvent event) {

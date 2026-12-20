@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/ui/app_ui.dart';
 import 'room_cubit.dart';
+import 'widgets/asking_view.dart';
 import 'widgets/connecting_view.dart';
 import 'widgets/in_room.dart';
 import 'widgets/lobby.dart';
@@ -23,8 +24,13 @@ class RoomPage extends StatelessWidget {
         child: BlocConsumer<RoomCubit, RoomState>(
           // The code is a browser-hosted (WebRTC) room the app can't join
           // without a TURN relay — explain it in a sheet rather than fail.
-          listenWhen: (prev, curr) => curr.webRoomHint && !prev.webRoomHint,
+          listenWhen: (prev, curr) =>
+              curr.webRoomHint && !prev.webRoomHint || curr.joined != null,
           listener: (context, state) {
+            if (state.joined case final tag?) {
+              openSavedRoom(context, tag);
+              return;
+            }
             final cubit = context.read<RoomCubit>();
             showAppSheet<void>(
               context,
@@ -64,6 +70,10 @@ class RoomPage extends StatelessWidget {
             RoomStatus.inRoom => InRoom(state: state),
             RoomStatus.connecting => ConnectingView(
               label: state.connectingLabel,
+            ),
+            RoomStatus.asking => AskingView(
+              asking: state.asking!,
+              onCancel: context.read<RoomCubit>().stopAsking,
             ),
             RoomStatus.lobby || RoomStatus.error => Lobby(state: state),
           },

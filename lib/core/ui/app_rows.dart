@@ -216,12 +216,16 @@ class AppChoiceRow extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.subtitleColor,
   });
 
   final String icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
+  /// A state worth noticing (a room with devices in it); quiet by default.
+  final Color? subtitleColor;
 
   @override
   Widget build(BuildContext context) {
@@ -261,7 +265,9 @@ class AppChoiceRow extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         subtitle,
-                        style: AppType.secondary.copyWith(color: t.text2),
+                        style: AppType.secondary.copyWith(
+                          color: subtitleColor ?? t.text2,
+                        ),
                       ),
                     ],
                   ),

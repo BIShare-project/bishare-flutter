@@ -2,10 +2,12 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/ui/app_ui.dart';
+import '../../data/room_activity.dart';
 import '../../domain/room_models.dart';
 
 /// A shared file of the room, a flat row like the Inbox's: its picture or
 /// kind, name, size and who shared it; Download, or a check on one's own.
+/// While it is on its way: how far, and Stop where it can be stopped.
 class RoomFileRow extends StatelessWidget {
   const RoomFileRow({
     super.key,
@@ -13,6 +15,10 @@ class RoomFileRow extends StatelessWidget {
     required this.isMine,
     required this.onDownload,
     required this.onOpen,
+    this.transfer,
+    this.onStop,
+    this.onMore,
+    this.away = false,
   });
 
   final RoomFile file;
@@ -22,17 +28,31 @@ class RoomFileRow extends StatelessWidget {
   /// Tap the row to preview the file.
   final VoidCallback onOpen;
 
+  /// The file on its way right now.
+  final RoomTransfer? transfer;
+  final VoidCallback? onStop;
+
+  /// What can be done with one's own file, behind a menu button.
+  final VoidCallback? onMore;
+
+  /// Its device is not here, so it cannot be fetched.
+  final bool away;
+
   @override
   Widget build(BuildContext context) {
     final t = context.tokens;
     final thumb = file.thumbnailBytes;
+    final moving = transfer;
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
-        onTap: () {
-          tapHaptic();
-          onOpen();
-        },
+        // Already on its way here: one fetch is enough.
+        onTap: moving != null && !isMine
+            ? null
+            : () {
+                tapHaptic();
+                onOpen();
+              },
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 64),
           child: Padding(
@@ -77,15 +97,59 @@ class RoomFileRow extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '${formatBytes(file.size)} · ${file.ownerAlias}',
+                        moving != null
+                            ? 'vault.uploads_bytes'.tr(
+                                namedArgs: {
+                                  'done': formatBytes(moving.done),
+                                  'total': formatBytes(moving.total),
+                                },
+                              )
+                            : away
+                            ? 'room.saved_file_away'.tr(
+                                namedArgs: {'device': file.ownerAlias},
+                              )
+                            : '${formatBytes(file.size)} · ${file.ownerAlias}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppType.secondary.copyWith(color: t.text2),
+                        style: AppType.secondary.copyWith(
+                          color: t.text2,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
                       ),
+                      if (moving != null) ...[
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(2),
+                          child: LinearProgressIndicator(
+                            value: moving.total == 0
+                                ? null
+                                : moving.done / moving.total,
+                            minHeight: 3,
+                            backgroundColor: t.line,
+                            color: t.accent,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                if (isMine)
+                if (moving != null && !isMine)
+                  onStop == null
+                      ? const SizedBox(width: 12)
+                      : AppIconButton(
+                          icon: AppIcons.close,
+                          tooltip: 'room.saved_stop'.tr(),
+                          onPressed: onStop!,
+                        )
+                else if (isMine && onMore != null)
+                  AppIconButton(
+                    icon: AppIcons.moreMenu,
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).moreButtonTooltip,
+                    onPressed: onMore!,
+                  )
+                else if (isMine)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     child: Semantics(
@@ -97,6 +161,7 @@ class RoomFileRow extends StatelessWidget {
                   AppIconButton(
                     icon: AppIcons.downloadFile,
                     tooltip: 'vault.download'.tr(),
+                    color: away ? t.text3 : null,
                     onPressed: onDownload,
                   ),
               ],

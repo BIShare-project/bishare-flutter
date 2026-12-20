@@ -23,6 +23,7 @@ import '../features/room/data/local_room_service.dart';
 import '../features/room/data/room_activity.dart';
 import '../features/room/data/saved_room_service.dart';
 import '../features/room/presentation/room_cubit.dart';
+import '../features/room/presentation/saved_rooms_cubit.dart';
 import 'router.dart';
 import '../features/receive/presentation/receive_cubit.dart';
 import '../features/send/data/transfer_client.dart';
@@ -136,7 +137,10 @@ class _BIShareAppState extends State<BIShareApp> with WidgetsBindingObserver {
         BlocProvider(create: (_) => ClipboardCubit(getIt(), getIt())),
         BlocProvider(create: (_) => InboxCubit(getIt(), prefs: getIt())),
         BlocProvider(create: (_) => HistoryCubit(getIt())),
-        BlocProvider(create: (_) => RoomCubit(getIt(), getIt(), getIt(), getIt())),
+        BlocProvider(
+          create: (_) => RoomCubit(getIt(), getIt(), getIt(), getIt(), getIt()),
+        ),
+        BlocProvider(create: (_) => SavedRoomsCubit(getIt(), getIt())),
         BlocProvider(create: (_) => NearbyCubit(getIt(), getIt(), getIt())),
         BlocProvider(create: (_) => WebNearbyCubit(getIt(), getIt())),
         BlocProvider(

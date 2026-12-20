@@ -1,14 +1,25 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/ui/app_showcase.dart';
 import '../../../../core/ui/app_ui.dart';
+import '../../domain/saved_room.dart';
 import '../room_cubit.dart';
+import '../saved_rooms_cubit.dart';
 import 'how_it_works.dart';
+import 'saved_room_sheets.dart';
+
+/// Opens the page of a saved room.
+void openSavedRoom(BuildContext context, String tag) =>
+    unawaited(context.push('/room/$tag'));
 
 /// The Rooms lobby (redesign-plan.md 7.1): start a room over the internet
 /// or on this Wi-Fi, or join one by typing its four-letter code right here.
+/// Rooms the user keeps come first, with who is in them now.
 /// "How it works" opens in a sheet; a failed create or join says so above
 /// the choices.
 class Lobby extends StatefulWidget {
@@ -63,6 +74,31 @@ class _LobbyState extends State<Lobby> {
             ],
           ),
         ),
+      BlocBuilder<SavedRoomsCubit, List<SavedRoomView>>(
+        builder: (context, rooms) => rooms.isEmpty
+            ? const SizedBox.shrink()
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  AppSectionHeader('room.saved_rooms'.tr()),
+                  for (final (i, room) in rooms.indexed) ...[
+                    if (i > 0) const AppRowDivider(indent: 70),
+                    AppChoiceRow(
+                      icon: AppIcons.teamGroup,
+                      title: room.name,
+                      subtitle: [
+                        savedRoomStatus(room),
+                        if (room.expiresAt case final at?)
+                          roomExpiryText(context, at),
+                      ].join(' · '),
+                      subtitleColor: room.active ? t.ok : null,
+                      onTap: () => openSavedRoom(context, room.tag),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                ],
+              ),
+      ),
       AppSectionHeader('room.start_room'.tr()),
       AppShowcase(
         showcaseKey: ShowcaseKeys.roomCreate,
@@ -83,6 +119,16 @@ class _LobbyState extends State<Lobby> {
               title: 'room.local_room'.tr(),
               subtitle: 'room.local_desc'.tr(),
               onTap: () => cubit.createRoom(local: true),
+            ),
+            const AppRowDivider(indent: 70),
+            AppChoiceRow(
+              icon: AppIcons.starFavorite,
+              title: 'room.saved_room'.tr(),
+              subtitle: 'room.saved_desc'.tr(),
+              onTap: () async {
+                final tag = await showNewSavedRoom(context);
+                if (tag != null && context.mounted) openSavedRoom(context, tag);
+              },
             ),
           ],
         ),
@@ -174,5 +220,3 @@ class _LobbyState extends State<Lobby> {
     );
   }
 }
-
-/// A way to start a room: a round icon, what it is, how it shares.

@@ -18,6 +18,7 @@ import '../features/qr_beam/presentation/qr_beam_page.dart';
 import '../features/qr_beam/presentation/qr_beam_receive_page.dart';
 import '../features/qr_beam/presentation/qr_beam_send_page.dart';
 import '../features/remote/presentation/remote_share_page.dart';
+import '../features/room/presentation/saved_room_page.dart';
 import '../features/scanner/presentation/scanner_page.dart';
 import '../features/tv/presentation/tv_shell.dart';
 import '../features/vault/presentation/vault_account_page.dart';
@@ -155,6 +156,14 @@ final GoRouter appRouter = GoRouter(
           path: 'devices',
           pageBuilder: (context, state) =>
               _pushed(context, state, const DevicesPage()),
+        ),
+        GoRoute(
+          path: 'room/:tag',
+          pageBuilder: (context, state) => _pushed(
+            context,
+            state,
+            SavedRoomPage(tag: state.pathParameters['tag']!),
+          ),
         ),
         GoRoute(
           path: 'clipboard',
