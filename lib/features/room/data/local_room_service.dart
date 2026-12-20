@@ -5,7 +5,7 @@ import 'dart:math';
 
 import 'package:bonsoir/bonsoir.dart';
 import 'package:dio/dio.dart' as dio;
-import 'package:flutter/foundation.dart' show compute;
+import 'package:flutter/foundation.dart' show compute, debugPrint, visibleForTesting;
 import 'package:shelf/shelf.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_router/shelf_router.dart';
@@ -25,6 +25,8 @@ import 'room_service.dart'
         RoomMemberJoinedEvent,
         RoomMemberLeftEvent,
         RoomFileAddedEvent,
+        RoomConnectionEvent,
+        RoomSyncEvent,
         RoomClosedEvent;
 import '../../../core/server/receive_folders.dart';
 
@@ -34,15 +36,33 @@ import '../../../core/server/receive_folders.dart';
 /// an HTTP server; the host fans out member/file events to peers, members poll
 /// the host for liveness, and files are pulled directly from their owner.
 ///
+/// A host that stops answering has usually just gone to sleep, so the room
+/// stays open and the member keeps trying; it closes only when the host says
+/// so, or answers for another room. Back in touch, the member joins again to
+/// catch up on what both sides missed.
+///
 /// Emits the same [RoomEvent]s as the remote [RoomService] so the cubit/UI are
 /// shared.
 class LocalRoomService {
-  LocalRoomService(this._identity, this._server, this._history, this._telemetry);
+  LocalRoomService(
+    this._identity,
+    this._server,
+    this._history,
+    this._telemetry, {
+    int port = BISharePort.room,
+    Duration pollInterval = const Duration(seconds: 5),
+  }) : _port = port,
+       _pollInterval = pollInterval;
 
   final DeviceIdentity _identity;
   final TransferServer _server;
   final HistoryRepository _history;
   final TelemetryService _telemetry;
+
+  /// Our own room server's port. A peer's port comes from its advertisement
+  /// or its join, never from here.
+  final int _port;
+  final Duration _pollInterval;
   final dio.Dio _dio =
       dio.Dio(dio.BaseOptions(connectTimeout: const Duration(seconds: 6)));
 
@@ -56,6 +76,19 @@ class LocalRoomService {
   StreamSubscription<BonsoirDiscoveryEvent>? _discoverySub;
   Timer? _pollTimer;
 
+  /// In a room, as its host or a member.
+  bool _active = false;
+
+  /// Counts the rooms this service has been in, so an answer that arrives
+  /// after its room ended is recognised and dropped.
+  int _stay = 0;
+  Future<void>? _check; // the check under way
+  bool _hostLost = false;
+
+  /// We may have missed something: join again at the next answer.
+  bool _stale = false;
+  String _advertisedIp = '';
+
   String _code = '';
   bool _isHost = false;
   String _hostAlias = '';
@@ -67,7 +100,44 @@ class LocalRoomService {
   // fingerprint -> host:port for everyone we can reach (host + members).
   final Map<String, ({String host, int port})> _endpoints = {};
 
-  int get _port => BISharePort.room;
+  @visibleForTesting
+  int get port => _port;
+  @visibleForTesting
+  HttpServer? get server => _http;
+
+  /// Call when the app comes back to the foreground. While it was away the
+  /// system may have closed our server (iOS) or dropped the advertisement, the
+  /// address may have changed, and what others sent did not arrive.
+  Future<void> resume() async {
+    if (!_active) return;
+    final stay = _stay;
+    if (!await _serverAnswers()) {
+      if (stay != _stay) return;
+      await _http?.close(force: true);
+      if (stay != _stay) return;
+      await _startServer();
+    }
+    if (stay != _stay) return;
+    if (_isHost) {
+      await _readvertise();
+    } else {
+      _stale = true;
+      await _check;
+      if (stay == _stay && _stale) await _checkHost();
+    }
+  }
+
+  Future<bool> _serverAnswers() async {
+    try {
+      await _dio.getUri<dynamic>(
+        Uri.parse('http://127.0.0.1:$_port${BIShareApi.roomInfo}'),
+        options: dio.Options(receiveTimeout: const Duration(seconds: 1)),
+      );
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   // ---- Host: create ----
 
@@ -85,14 +155,31 @@ class LocalRoomService {
     // skips this self entry so the host never POSTs a join event to itself.
     _members
       ..clear()
-      ..add(RoomMember(
-        fingerprint: _hostFingerprint,
-        alias: _hostAlias,
-        deviceType: _identity.deviceType,
-        host: ip,
-        port: _port,
-      ));
-    _broadcast = BonsoirBroadcast(
+      ..add(_self(ip));
+    await _advertise(ip);
+    _active = true;
+    // Anonymous, opt-out telemetry: a local (LAN) room never touches the relay,
+    // so report it once here so it shows up in the public stats. Fire-and-forget.
+    _telemetry.recordLocalRoom();
+    return RoomSession(
+      code: _code,
+      hostFingerprint: _hostFingerprint,
+      hostAlias: _hostAlias,
+      isHost: true,
+      remote: false,
+    );
+  }
+
+  RoomMember _self(String ip) => RoomMember(
+    fingerprint: _hostFingerprint,
+    alias: _hostAlias,
+    deviceType: _identity.deviceType,
+    host: ip,
+    port: _port,
+  );
+
+  Future<void> _advertise(String ip) async {
+    final broadcast = BonsoirBroadcast(
       service: BonsoirService(
         name: 'room-$_code',
         type: BIShareService.room,
@@ -105,18 +192,37 @@ class LocalRoomService {
         },
       ),
     );
-    await _broadcast!.initialize();
-    await _broadcast!.start();
-    // Anonymous, opt-out telemetry: a local (LAN) room never touches the relay,
-    // so report it once here so it shows up in the public stats. Fire-and-forget.
-    _telemetry.recordLocalRoom();
-    return RoomSession(
-      code: _code,
-      hostFingerprint: _hostFingerprint,
-      hostAlias: _hostAlias,
-      isHost: true,
-      remote: false,
-    );
+    _broadcast = broadcast;
+    _advertisedIp = ip;
+    await broadcast.initialize();
+    await broadcast.start();
+  }
+
+  /// Announces the room again after the app was away, and tells the members
+  /// if this host has a new address.
+  Future<void> _readvertise() async {
+    final stay = _stay;
+    final ip = await LocalIp.resolve();
+    if (stay != _stay) return;
+    final moved = ip != _advertisedIp;
+    try {
+      await _broadcast?.stop();
+      if (stay != _stay) return;
+      await _advertise(ip);
+      if (stay != _stay) {
+        await _broadcast?.stop();
+        return;
+      }
+    } on Object catch (e) {
+      // Members already here reach us by address; only new joins need it.
+      debugPrint('[LocalRoom] advertising again failed: $e');
+    }
+    if (!moved) return;
+    final me = _self(ip);
+    _members
+      ..removeWhere((m) => m.fingerprint == _hostFingerprint)
+      ..insert(0, me);
+    _fanOutMember(me);
   }
 
   // ---- Member: join ----
@@ -161,24 +267,78 @@ class LocalRoomService {
       await _stopJoinDiscovery(discovery, sub);
       if (service == null) return null; // no local room — caller falls back
 
-    _code = targetCode;
-    final attrs = service.attributes;
-    final hostIp = attrs['hostIP'] ??
-        (service.hostAddresses.isNotEmpty ? service.hostAddresses.first : '');
-    _hostAlias = attrs['hostAlias'] ?? '';
-    _hostFingerprint = attrs['hostFingerprint'] ?? '';
-    if (hostIp.isEmpty) return null;
+      final attrs = service.attributes;
+      final hostIp =
+          attrs['hostIP'] ??
+          (service.hostAddresses.isNotEmpty ? service.hostAddresses.first : '');
+      if (hostIp.isEmpty) return null;
+      return await joinHost(
+        code: targetCode,
+        hostIp: hostIp,
+        hostPort: service.port,
+        hostAlias: attrs['hostAlias'] ?? '',
+        hostFingerprint: attrs['hostFingerprint'] ?? '',
+      );
+    } on Object {
+      // Local join failed (Bonjour unavailable / host unreachable) — clean up
+      // and let the caller fall back to a remote room.
+      await _stopJoinDiscovery(discovery, sub);
+      _teardown();
+      return null;
+    }
+  }
 
+  /// Joins the room [code] at a host already found on the network.
+  @visibleForTesting
+  Future<(RoomSession, List<RoomMember>, List<RoomFile>)> joinHost({
+    required String code,
+    required String hostIp,
+    required int hostPort,
+    required String hostAlias,
+    required String hostFingerprint,
+  }) async {
+    _code = code;
+    _hostAlias = hostAlias;
+    _hostFingerprint = hostFingerprint;
     _isHost = false;
-    _endpoints[_hostFingerprint] = (host: hostIp, port: _port);
+    _endpoints[_hostFingerprint] = (host: hostIp, port: hostPort);
 
     // Start our own server first so the host/peers can reach us for fan-out.
     await _startServer();
-    final myIp = await LocalIp.resolve();
+    final (members, files) = await _requestJoin();
+    _members
+      ..clear()
+      ..addAll(members.where((m) => m.fingerprint != _identity.fingerprint));
+    _files
+      ..clear()
+      ..addAll(files);
+    for (final m in _members) {
+      if (m.host.isNotEmpty) {
+        _endpoints[m.fingerprint] = (host: m.host, port: m.port);
+      }
+    }
+    _active = true;
+    _pollTimer = Timer.periodic(_pollInterval, (_) => _checkHost());
+    return (
+      RoomSession(
+        code: _code,
+        hostFingerprint: _hostFingerprint,
+        hostAlias: _hostAlias,
+        isHost: false,
+        remote: false,
+      ),
+      _members.toList(),
+      _files.toList(),
+    );
+  }
 
+  /// Asks the host to let us in; answers with its members and files.
+  Future<(List<RoomMember>, List<RoomFile>)> _requestJoin() async {
+    final host = _endpoints[_hostFingerprint]!;
+    final myIp = await LocalIp.resolve();
     final res = await _dio.postUri<String>(
       Uri.parse(
-        'http://$hostIp:$_port${BIShareApi.roomJoin}'
+        'http://${host.host}:${host.port}${BIShareApi.roomJoin}'
         '?alias=${Uri.encodeComponent(_identity.alias)}'
         '&fingerprint=${_identity.fingerprint}'
         '&host=$myIp&port=$_port&deviceType=${_identity.deviceType}',
@@ -194,42 +354,16 @@ class LocalRoomService {
           ? const <String, dynamic>{}
           : await compute<String, dynamic>(jsonDecode, raw),
     );
-    final members = [
-      for (final m in (body['members'] as List? ?? []))
-        RoomMember.fromJson((m as Map).cast<String, dynamic>()),
-    ];
-    final files = [
-      for (final f in (body['files'] as List? ?? []))
-        RoomFile.fromJson((f as Map).cast<String, dynamic>()),
-    ];
-    _members
-      ..clear()
-      ..addAll(members.where((m) => m.fingerprint != _identity.fingerprint));
-    _files
-      ..clear()
-      ..addAll(files);
-    for (final m in _members) {
-      if (m.host.isNotEmpty) _endpoints[m.fingerprint] = (host: m.host, port: m.port);
-    }
-    _startPolling(hostIp);
     return (
-      RoomSession(
-        code: _code,
-        hostFingerprint: _hostFingerprint,
-        hostAlias: _hostAlias,
-        isHost: false,
-        remote: false,
-      ),
-      _members.toList(),
-      _files.toList(),
+      [
+        for (final m in (body['members'] as List? ?? []))
+          RoomMember.fromJson((m as Map).cast<String, dynamic>()),
+      ],
+      [
+        for (final f in (body['files'] as List? ?? []))
+          RoomFile.fromJson((f as Map).cast<String, dynamic>()),
+      ],
     );
-    } on Object {
-      // Local join failed (Bonjour unavailable / host unreachable) — clean up
-      // and let the caller fall back to a remote room.
-      await _stopJoinDiscovery(discovery, sub);
-      _teardown();
-      return null;
-    }
   }
 
   /// Stops THIS join call's discovery + subscription, then clears the shared
@@ -295,45 +429,51 @@ class LocalRoomService {
       host: host,
       port: int.tryParse(q['port'] ?? '') ?? _port,
     );
-    if (!_members.any((m) => m.fingerprint == fingerprint)) {
-      _members.add(member);
-      _endpoints[fingerprint] = (host: host, port: member.port);
-      _events.add(RoomMemberJoinedEvent(member));
-      // Fan out the new member to the other members we know.
-      final payload = jsonEncode({
-        'fingerprint': fingerprint,
-        'alias': alias,
-        'deviceType': member.deviceType,
-        'host': host,
-        'port': member.port,
-      });
-      for (final m in _members) {
-        // Skip the newcomer (already has itself) and the host self entry
-        // (fanning to our own endpoint would POST to ourselves).
-        if (m.fingerprint == fingerprint ||
-            m.fingerprint == _hostFingerprint ||
-            m.host.isEmpty) {
-          continue;
-        }
-        _post(m.host, m.port, BIShareApi.roomMemberJoined, payload);
-      }
-    }
+    final known = _upsertMember(member);
+    if (known != _Known.same) _fanOutMember(member);
     return Response.ok(
       jsonEncode({
-        'members': [
-          for (final m in _members)
-            {
-              'fingerprint': m.fingerprint,
-              'alias': m.alias,
-              'deviceType': m.deviceType,
-              'host': m.host,
-              'port': m.port,
-            },
-        ],
+        'members': _members.map(_memberJson).toList(),
         'files': _files.map(_fileJson).toList(),
       }),
       headers: {'content-type': 'application/json'},
     );
+  }
+
+  /// Adds [member], or notes the new address of one we already had.
+  _Known _upsertMember(RoomMember member) {
+    final i = _members.indexWhere((m) => m.fingerprint == member.fingerprint);
+    if (i >= 0 &&
+        (member.host.isEmpty ||
+            (_members[i].host == member.host &&
+                _members[i].port == member.port))) {
+      return _Known.same;
+    }
+    if (i >= 0) {
+      _members[i] = member;
+    } else {
+      _members.add(member);
+      _events.add(RoomMemberJoinedEvent(member));
+    }
+    if (member.host.isNotEmpty) {
+      _endpoints[member.fingerprint] = (host: member.host, port: member.port);
+    }
+    return i >= 0 ? _Known.moved : _Known.added;
+  }
+
+  /// Tells the other members about [member] (new, or at a new address).
+  void _fanOutMember(RoomMember member) {
+    final payload = jsonEncode(_memberJson(member));
+    for (final m in _members) {
+      // Skip the member itself and the host self entry (fanning to our own
+      // endpoint would POST to ourselves).
+      if (m.fingerprint == member.fingerprint ||
+          m.fingerprint == _hostFingerprint ||
+          m.host.isEmpty) {
+        continue;
+      }
+      _post(m.host, m.port, BIShareApi.roomMemberJoined, payload);
+    }
   }
 
   Response _handleFiles(Request req) => Response.ok(
@@ -402,15 +542,8 @@ class LocalRoomService {
   Future<Response> _handleMemberJoined(Request req) async {
     final body = _asMap(jsonDecode(await req.readAsString()));
     final fp = body['fingerprint'] as String?;
-    if (fp != null &&
-        fp != _identity.fingerprint &&
-        !_members.any((m) => m.fingerprint == fp)) {
-      final member = RoomMember.fromJson(body);
-      _members.add(member);
-      if (member.host.isNotEmpty) {
-        _endpoints[fp] = (host: member.host, port: member.port);
-      }
-      _events.add(RoomMemberJoinedEvent(member));
+    if (fp != null && fp != _identity.fingerprint) {
+      _upsertMember(RoomMember.fromJson(body));
     }
     return Response.ok('{"ok":true}');
   }
@@ -438,7 +571,11 @@ class LocalRoomService {
     );
     _files.add(room);
     _events.add(RoomFileAddedEvent(room));
-    final payload = jsonEncode(_fileJson(room));
+    _announceFile(room);
+  }
+
+  void _announceFile(RoomFile file) {
+    final payload = jsonEncode(_fileJson(file));
     for (final e in _endpoints.entries) {
       _post(e.value.host, e.value.port, BIShareApi.roomFileAdded, payload);
     }
@@ -492,18 +629,63 @@ class LocalRoomService {
 
   // ---- Liveness + leave ----
 
-  void _startPolling(String hostIp) {
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
-      try {
-        await _dio.getUri<dynamic>(
-          Uri.parse('http://$hostIp:$_port${BIShareApi.roomInfo}'),
-        );
-      } on Object {
-        // host unreachable → room closed
+  /// Member: is the host there, and still hosting this room? One at a time.
+  Future<void> _checkHost() => _check ??= _askHost(_stay);
+
+  Future<void> _askHost(int stay) async {
+    try {
+      final host = _endpoints[_hostFingerprint]!;
+      final res = await _dio.getUri<dynamic>(
+        Uri.parse('http://${host.host}:${host.port}${BIShareApi.roomInfo}'),
+        // A sleeping phone can still accept a connection and never answer it.
+        options: dio.Options(receiveTimeout: _pollInterval),
+      );
+      if (stay != _stay) return;
+      final code = _asMap(res.data)['code'];
+      if (code is String && code.isNotEmpty && code != _code) {
         _events.add(const RoomClosedEvent());
         _teardown();
+        return;
       }
-    });
+      if (_hostLost || _stale) await _catchUp(stay);
+    } on Object {
+      if (stay != _stay || _hostLost) return;
+      _hostLost = true;
+      _events.add(const RoomConnectionEvent(connected: false));
+    } finally {
+      if (stay == _stay) _check = null;
+    }
+  }
+
+  /// Joins the host again and settles what either side missed: its list of
+  /// members and files replaces ours, and files it does not have are kept and,
+  /// when they are ours, announced again.
+  Future<void> _catchUp(int stay) async {
+    final (members, files) = await _requestJoin();
+    if (stay != _stay) return;
+    _members
+      ..clear()
+      ..addAll(members.where((m) => m.fingerprint != _identity.fingerprint));
+    for (final m in _members) {
+      if (m.host.isNotEmpty) {
+        _endpoints[m.fingerprint] = (host: m.host, port: m.port);
+      }
+    }
+    final listed = {for (final f in files) f.id};
+    final unlisted = _files.where((f) => !listed.contains(f.id)).toList();
+    _files
+      ..clear()
+      ..addAll(files)
+      ..addAll(unlisted);
+    for (final f in unlisted) {
+      if (f.ownerFingerprint == _identity.fingerprint) _announceFile(f);
+    }
+    _stale = false;
+    _events.add(RoomSyncEvent(null, _members.toList(), _files.toList()));
+    if (_hostLost) {
+      _hostLost = false;
+      _events.add(const RoomConnectionEvent(connected: true));
+    }
   }
 
   Future<void> leave() async {
@@ -517,14 +699,20 @@ class LocalRoomService {
     } else {
       final payload = jsonEncode({'fingerprint': _identity.fingerprint});
       final host = _endpoints[_hostFingerprint];
+      // Not awaited: the host may be asleep, and leaving must not wait for it.
       if (host != null) {
-        await _postAwait(host.host, host.port, BIShareApi.roomMemberLeft, payload);
+        _post(host.host, host.port, BIShareApi.roomMemberLeft, payload);
       }
     }
     _teardown();
   }
 
   void _teardown() {
+    _active = false;
+    _stay++;
+    _check = null;
+    _hostLost = false;
+    _stale = false;
     _pollTimer?.cancel();
     _pollTimer = null;
     _discoverySub?.cancel();
@@ -542,6 +730,14 @@ class LocalRoomService {
 
   // ---- helpers ----
 
+  Map<String, dynamic> _memberJson(RoomMember m) => {
+    'fingerprint': m.fingerprint,
+    'alias': m.alias,
+    'deviceType': m.deviceType,
+    'host': m.host,
+    'port': m.port,
+  };
+
   Map<String, dynamic> _fileJson(RoomFile f) => {
     'id': f.id,
     'fileName': f.fileName,
@@ -558,21 +754,12 @@ class LocalRoomService {
         .postUri<dynamic>(
           Uri.parse('http://$host:$port$path'),
           data: body,
-          options: dio.Options(contentType: 'application/json'),
+          options: dio.Options(
+            contentType: 'application/json',
+            receiveTimeout: const Duration(seconds: 10),
+          ),
         )
         .ignore();
-  }
-
-  Future<void> _postAwait(String host, int port, String path, String body) async {
-    try {
-      await _dio.postUri<dynamic>(
-        Uri.parse('http://$host:$port$path'),
-        data: body,
-        options: dio.Options(contentType: 'application/json'),
-      );
-    } on Object {
-      // best effort
-    }
   }
 
   Map<String, dynamic> _asMap(dynamic v) =>
@@ -617,6 +804,8 @@ class LocalRoomService {
     }
   }
 }
+
+enum _Known { same, moved, added }
 
 class _LocalRoomException implements Exception {
   const _LocalRoomException(this.message);

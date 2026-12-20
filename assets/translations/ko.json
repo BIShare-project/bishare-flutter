@@ -498,7 +498,9 @@
     "code_copied": "코드를 복사했습니다",
     "show_qr": "QR 코드 보기",
     "qr_hint": "스캔해서 브라우저로 참여",
-    "yours": "내가 공유함"
+    "yours": "내가 공유함",
+    "reconnecting": "지금은 룸에 연결할 수 없습니다. 다시 연결하는 중…",
+    "closed": "이 룸은 닫혔습니다."
   },
   "settings": {
     "about": "정보",

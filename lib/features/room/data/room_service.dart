@@ -64,6 +64,13 @@ class RoomClosedEvent extends RoomEvent {
   const RoomClosedEvent();
 }
 
+/// The room can't be reached right now (its host is asleep, or the network is
+/// gone), or can again. It stays open: the service keeps trying.
+class RoomConnectionEvent extends RoomEvent {
+  const RoomConnectionEvent({required this.connected});
+  final bool connected;
+}
+
 /// The room's encryption state changed (e.g. the key arrived).
 class RoomSecurityEvent extends RoomEvent {
   const RoomSecurityEvent(this.security);
@@ -103,6 +110,7 @@ class RoomService {
   /// went through). Drives the reconnect backoff.
   int _wsFailures = 0;
   bool _wsSynced = false;
+  bool _connectionLost = false;
 
   // ── end-to-end encryption state (per joined room) ──
   RoomKeyPair? _pair; // this join's X25519 pair for the hand-off
@@ -227,6 +235,7 @@ class RoomService {
     _code = code;
     _active = true;
     _wsFailures = 0;
+    _connectionLost = false;
     _pair = null;
     unawaited(
       RoomE2E.newKeyPair().then((p) {
@@ -314,6 +323,10 @@ class RoomService {
           ),
         );
         _events.add(RoomSecurityEvent(security));
+        if (_connectionLost) {
+          _connectionLost = false;
+          _events.add(const RoomConnectionEvent(connected: true));
+        }
       case 'member_joined':
         _events.add(RoomMemberJoinedEvent(RoomMember.fromJson(map)));
       case 'member_left':
@@ -492,6 +505,10 @@ class RoomService {
     _wsSub = null;
     _ws = null;
     if (!_active) return;
+    if (!_connectionLost) {
+      _connectionLost = true;
+      _events.add(const RoomConnectionEvent(connected: false));
+    }
     if (!_wsSynced) _wsFailures++;
     unawaited(_reconnect());
   }

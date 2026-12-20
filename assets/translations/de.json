@@ -498,7 +498,9 @@
     "code_copied": "Code kopiert",
     "show_qr": "QR-Code zeigen",
     "qr_hint": "Scannen, um im Browser beizutreten",
-    "yours": "Von dir geteilt"
+    "yours": "Von dir geteilt",
+    "reconnecting": "Der Raum ist gerade nicht erreichbar. Verbindung wird wiederhergestellt…",
+    "closed": "Dieser Raum wurde geschlossen."
   },
   "settings": {
     "about": "Über",

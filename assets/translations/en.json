@@ -498,7 +498,9 @@
     "code_copied": "Code copied",
     "show_qr": "Show QR code",
     "qr_hint": "Scan to join from a browser",
-    "yours": "Shared by you"
+    "yours": "Shared by you",
+    "reconnecting": "Can't reach the room right now. Reconnecting…",
+    "closed": "This room was closed."
   },
   "settings": {
     "about": "About",

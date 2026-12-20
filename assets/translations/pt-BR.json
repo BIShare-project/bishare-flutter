@@ -498,7 +498,9 @@
     "code_copied": "Código copiado",
     "show_qr": "Mostrar QR code",
     "qr_hint": "Escaneie para entrar pelo navegador",
-    "yours": "Compartilhado por você"
+    "yours": "Compartilhado por você",
+    "reconnecting": "Não é possível acessar a sala no momento. Reconectando…",
+    "closed": "Esta sala foi fechada."
   },
   "settings": {
     "about": "Sobre",

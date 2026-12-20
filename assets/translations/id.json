@@ -498,7 +498,9 @@
     "code_copied": "Kode disalin",
     "show_qr": "Tampilkan kode QR",
     "qr_hint": "Pindai untuk bergabung dari browser",
-    "yours": "Dibagikan oleh Anda"
+    "yours": "Dibagikan oleh Anda",
+    "reconnecting": "Ruangan sedang tidak terjangkau. Menyambungkan ulang…",
+    "closed": "Ruangan ini sudah ditutup."
   },
   "settings": {
     "about": "Tentang",

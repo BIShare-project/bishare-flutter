@@ -127,6 +127,7 @@ class InRoom extends StatelessWidget {
             const SizedBox(width: 6),
           ],
         ),
+        if (state.reconnecting) const _ReconnectingLine(),
         Expanded(
           // An open iPhone Duo: the shared files on one side, the code and
           // who is in the room on the other (split at the fold when it is
@@ -382,6 +383,38 @@ class _SecurityLine extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The room can't be reached right now (its host is asleep, or the network
+/// is gone); it stays open while the app keeps trying.
+class _ReconnectingLine extends StatelessWidget {
+  const _ReconnectingLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = context.tokens;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+      child: Row(
+        children: [
+          SizedBox.square(
+            dimension: 13,
+            child: CircularProgressIndicator(strokeWidth: 1.8, color: t.warn),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'room.reconnecting'.tr(),
+              style: AppType.secondary.copyWith(
+                color: t.warn,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

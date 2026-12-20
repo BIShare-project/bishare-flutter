@@ -48,8 +48,24 @@ class _Session {
 /// no Bonjour host is found on the LAN. Files fly peer-to-peer; only SDP/ICE
 /// touches the relay.
 class WebrtcRoomService {
-  WebrtcRoomService(this._identity, this._server, this._history);
+  WebrtcRoomService(
+    this._identity,
+    this._server,
+    this._history, {
+    WebrtcSignaling Function(SignalPeer self, String code) signaling =
+        WebrtcSignaling.new,
+    Duration retryAfter = const Duration(seconds: 3),
+  }) : _newSignaling = signaling,
+       _retryAfter = retryAfter;
 
+  final WebrtcSignaling Function(SignalPeer self, String code) _newSignaling;
+
+  /// Wait before connecting again; doubles with each refusal, up to ten times.
+  final Duration _retryAfter;
+  Timer? _retry;
+
+  /// Connections in a row that closed before the server sent its roster.
+  int _failures = 0;
   final DeviceIdentity _identity;
   final TransferServer _server;
   final HistoryRepository _history;
@@ -111,8 +127,15 @@ class WebrtcRoomService {
     void offerPeer(SignalPeer? p) {
       if (firstPeer != null && !firstPeer.isCompleted) firstPeer.complete(p);
     }
-    final sig = WebrtcSignaling(self, _code)
+    final sig = _newSignaling(self, _code)
       ..onPeers = (list) {
+        _failures = 0;
+        // After a drop: who left while we were away.
+        final here = {for (final p in list) p.peerId};
+        for (final id in [..._members.keys.where((id) => !here.contains(id))]) {
+          _members.remove(id);
+          _events.add(RoomMemberLeftEvent(id));
+        }
         for (final p in list) {
           if (_members[p.peerId] == null) _events.add(RoomMemberJoinedEvent(_memberOf(p)));
           _members[p.peerId] = _memberOf(p);
@@ -131,9 +154,22 @@ class WebrtcRoomService {
       ..onSignal = (s) {
         _onSignal(s);
       }
-      ..onClose = () {};
+      ..onClose = _scheduleReconnect;
+    _retry?.cancel();
+    _failures = 0;
     _sig = sig;
     sig.connect();
+  }
+
+  /// The signaling socket dropped (a phone asleep, Wi-Fi gone). Without it no
+  /// browser can find the room, so keep connecting while we are in it.
+  void _scheduleReconnect() {
+    final sig = _sig;
+    _retry?.cancel();
+    if (sig == null) return;
+    _retry = Timer(_retryAfter * min(1 << min(_failures++, 4), 10), () {
+      if (identical(_sig, sig)) sig.connect();
+    });
   }
 
   /// Advertise an app-hosted local (Bonjour) room over WebRTC signaling too, so
@@ -458,6 +494,7 @@ class WebrtcRoomService {
   }
 
   Future<void> leave() async {
+    _retry?.cancel();
     for (final sid in _sessions.keys.toList()) {
       _teardown(sid);
     }

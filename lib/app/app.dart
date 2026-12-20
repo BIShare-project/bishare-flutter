@@ -19,6 +19,7 @@ import '../features/history/data/history_repository.dart';
 import '../features/history/presentation/history_cubit.dart';
 import '../features/inbox/presentation/inbox_cubit.dart';
 import '../features/nearby/presentation/nearby_cubit.dart';
+import '../features/room/data/local_room_service.dart';
 import '../features/room/presentation/room_cubit.dart';
 import 'router.dart';
 import '../features/receive/presentation/receive_cubit.dart';
@@ -61,6 +62,7 @@ class _BIShareAppState extends State<BIShareApp> with WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         _background = false;
         unawaited(getIt<DiscoveryService>().restart());
+        unawaited(getIt<LocalRoomService>().resume());
       case AppLifecycleState.paused:
         _background = true;
         unawaited(_goodbyeWhenIdle());

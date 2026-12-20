@@ -498,7 +498,9 @@
     "code_copied": "Code copié",
     "show_qr": "Afficher le QR code",
     "qr_hint": "Scannez pour rejoindre depuis un navigateur",
-    "yours": "Partagé par vous"
+    "yours": "Partagé par vous",
+    "reconnecting": "Le salon est injoignable pour le moment. Reconnexion…",
+    "closed": "Ce salon a été fermé."
   },
   "settings": {
     "about": "À propos",

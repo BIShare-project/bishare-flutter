@@ -498,7 +498,9 @@
     "code_copied": "代碼已複製",
     "show_qr": "顯示 QR 碼",
     "qr_hint": "掃描即可從瀏覽器加入",
-    "yours": "由你分享"
+    "yours": "由你分享",
+    "reconnecting": "暫時無法連線到房間，正在重新連線…",
+    "closed": "此房間已關閉。"
   },
   "settings": {
     "about": "關於",

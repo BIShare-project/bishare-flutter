@@ -29,6 +29,7 @@ class RoomState {
     this.webRoomHint = false,
     this.webRoomCode,
     this.security = RoomSecurity.unknown,
+    this.reconnecting = false,
   });
 
   final RoomStatus status;
@@ -57,6 +58,9 @@ class RoomState {
   /// the key has reached this device yet.
   final RoomSecurity security;
 
+  /// The room can't be reached right now; the service keeps trying.
+  final bool reconnecting;
+
   bool get isHost => session?.isHost ?? false;
 
   RoomState copyWith({
@@ -71,6 +75,7 @@ class RoomState {
     bool webRoomHint = false,
     String? webRoomCode,
     RoomSecurity? security,
+    bool? reconnecting,
   }) => RoomState(
     status: status ?? this.status,
     session: session ?? this.session,
@@ -82,6 +87,7 @@ class RoomState {
     webRoomHint: webRoomHint,
     webRoomCode: webRoomCode ?? this.webRoomCode,
     security: security ?? this.security,
+    reconnecting: reconnecting ?? this.reconnecting,
   );
 }
 
@@ -338,7 +344,9 @@ class RoomCubit extends Cubit<RoomState> {
       case RoomUploadDoneEvent():
         emit(state.copyWith(clearUploading: true));
       case RoomClosedEvent():
-        emit(const RoomState(error: 'The host closed the room.'));
+        emit(RoomState(status: RoomStatus.error, error: 'room.closed'.tr()));
+      case RoomConnectionEvent(:final connected):
+        emit(state.copyWith(reconnecting: !connected));
       case RoomSecurityEvent(:final security):
         emit(state.copyWith(security: security));
       case RoomFilesRevealedEvent(:final files):
