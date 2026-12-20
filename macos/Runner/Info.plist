@@ -43,6 +43,7 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_bishare._tcp</string>
+		<string>_bishare-room._tcp</string>
 		<string>_bishare-nearby._tcp</string>
 		<string>_bishare-nearby._udp</string>
 	</array>
