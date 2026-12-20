@@ -8,6 +8,7 @@ import 'core/di/locator.dart';
 import 'core/rust/rust_facade.dart';
 import 'core/server/transfer_server.dart';
 import 'features/discovery/data/discovery_service.dart';
+import 'features/room/data/saved_room_service.dart';
 
 /// One-time app initialisation: load the Rust bridge, build the DI graph, then
 /// start the receiver server and discovery. Failures to bind/advertise are
@@ -47,6 +48,14 @@ Future<void> bootstrap() async {
   );
   // Inbound hello (a peer that just came back) → probe it back right away.
   getIt<TransferServer>().hellos.listen(getIt<DiscoveryService>().greetedBy);
+
+  // Saved rooms: their devices are looked for from now on, whichever screen is
+  // open. Not awaited: the keychain can take its time.
+  unawaited(
+    getIt<SavedRoomService>().start().catchError((Object e) {
+      debugPrint('[bootstrap] saved rooms failed: $e');
+    }),
+  );
 
   // Desktop-only: menu-bar/tray + hide-to-tray + autostart (no-op elsewhere).
   try {

@@ -21,6 +21,33 @@ Future<Directory> appTempDir() async {
   }
 }
 
+/// Where the pickers of a phone put the copies they hand over, which the
+/// system deletes when it likes. Empty on computers: there a picker hands over
+/// the user's own file.
+Future<List<Directory>> pickedCopyFolders() async => [
+  if (Platform.isAndroid || Platform.isIOS) ...[
+    await appTempDir(),
+    Directory.systemTemp,
+  ],
+];
+
+/// Whether [path] lies in one of [folders], links resolved: iOS names the same
+/// place both /var and /private/var.
+bool isInside(String path, List<Directory> folders) {
+  String real(FileSystemEntity e) {
+    try {
+      return e.resolveSymbolicLinksSync();
+    } on FileSystemException {
+      return e.path;
+    }
+  }
+
+  final file = real(File(path));
+  return folders.any(
+    (f) => file.startsWith('${real(f)}${Platform.pathSeparator}'),
+  );
+}
+
 /// A private scratch directory for transient bytes (a sealed upload body, a
 /// live-transfer ciphertext). Callers delete it when they are done.
 Future<Directory> createScratchDir(String prefix) async {

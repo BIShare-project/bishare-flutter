@@ -14,6 +14,7 @@ import '../telemetry/telemetry_service.dart';
 
 import '../config/feature_flags.dart';
 import '../io/media_picker.dart';
+import '../io/scratch_dir.dart';
 import '../l10n/app_locales.dart';
 import '../storage/save_folder_channel.dart';
 import '../storage/android_downloads_channel.dart';
@@ -32,6 +33,8 @@ import '../../features/remote/data/cloud_transfer_service.dart';
 import '../../features/remote/data/stream_relay_service.dart';
 import '../../features/room/data/local_room_service.dart';
 import '../../features/room/data/room_service.dart';
+import '../../features/room/data/saved_room_keys.dart';
+import '../../features/room/data/saved_room_service.dart';
 import '../../features/room/data/webrtc_room_service.dart';
 import '../../features/web_nearby/data/web_nearby_service.dart';
 import '../../features/vault/data/vault_account.dart';
@@ -186,6 +189,20 @@ Future<void> setupLocator() async {
   // opt-out). Never awaited: startup does not depend on the network.
   telemetry.recordActive();
 
+  final pickedCopies = await pickedCopyFolders();
+  final savedRooms = SavedRoomService(
+    identity: identity,
+    dao: db.savedRoomDao,
+    keys: SecureSavedRoomKeyStore(secure, prefs),
+    devices: discovery.devices,
+    copies: Directory('${supportDir.path}${Platform.pathSeparator}rooms'),
+    isTemporary: (path) => isInside(path, pickedCopies),
+    saveDirectory: () => server.saveDirectory,
+    onReceived: history.recordReceived,
+    addSender: () => server.nameWithSender,
+  );
+  server.onSavedRoom = savedRooms.handle;
+
   getIt
     ..registerSingleton<SharedPreferences>(prefs)
     ..registerSingleton<TelemetryService>(telemetry)
@@ -214,6 +231,7 @@ Future<void> setupLocator() async {
     ..registerSingleton<LocalRoomService>(
       LocalRoomService(identity, server, history, telemetry),
     )
+    ..registerSingleton<SavedRoomService>(savedRooms)
     ..registerSingleton<WebrtcRoomService>(
       WebrtcRoomService(identity, server, history),
     )

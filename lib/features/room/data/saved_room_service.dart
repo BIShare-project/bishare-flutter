@@ -11,6 +11,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../../core/constants/protocol.dart';
 import '../../../core/identity/device_identity.dart';
+import '../../../core/io/file_access.dart';
 import '../../../core/io/move_file.dart';
 import '../../../core/server/remote_address.dart';
 import '../../../core/server/transfer_types.dart';
@@ -46,6 +47,7 @@ class SavedRoomService {
     required Directory Function() saveDirectory,
     required Future<void> Function(ReceivedFile file) onReceived,
     bool Function()? addSender,
+    FileAccess access = const FileAccess(),
     Duration retryAfter = const Duration(seconds: 1),
     int port = BISharePort.main,
     Duration every = const Duration(seconds: 15),
@@ -58,11 +60,13 @@ class SavedRoomService {
        _isTemporary = isTemporary,
        _port = port,
        _every = every,
-       _now = now {
+       _now = now,
+       _access = access {
     transfers = SavedRoomTransfers(
       identity: identity,
       keysOf: (tag) => _rooms[tag]?.keys,
       fileOf: (tag, id) => _rooms[tag]?.files[id],
+      pathOf: _pathOf,
       addressOf: _addressOf,
       saveDirectory: saveDirectory,
       onReceived: onReceived,
@@ -86,6 +90,10 @@ class SavedRoomService {
   /// Our own server's port, told to the other members.
   final int _port;
   final Duration _every;
+  final FileAccess _access;
+
+  /// Files readable since this start, by id, and where they are.
+  final Map<String, String> _opened = {};
   final DateTime Function() _now;
 
   /// A member that has not been heard for this long is away.
@@ -161,9 +169,16 @@ class SavedRoomService {
         ..members.addAll({
           for (final m in record.members) m.fingerprint: _Member(m),
         })
-        ..files.addAll({for (final f in record.files) f.id: f});
+        ..files.addAll({for (final f in record.files) f.id: _relocated(f)});
     }
   }
+
+  /// [f] where it is now: iOS moves the app's folder with every update.
+  SavedRoomFile _relocated(SavedRoomFile f) =>
+      f.ownCopy ? f.copyWith(path: Value(_copyPath(f.room, f.id, f.name))) : f;
+
+  String _copyPath(String tag, String id, String name) =>
+      [_copies.path, tag, id, name].join(Platform.pathSeparator);
 
   Future<void> stop() async {
     _ready = false;
@@ -348,11 +363,11 @@ class SavedRoomService {
     final id = RoomE2E.b64u(RoomE2E.random(12));
     final own = _isTemporary(path);
     if (own) {
-      final sep = Platform.pathSeparator;
-      final dir = Directory('${_copies.path}$sep$tag$sep$id');
-      await dir.create(recursive: true);
-      file = await moveFile(file, '${dir.path}$sep$name');
+      final to = File(_copyPath(tag, id, name));
+      await to.parent.create(recursive: true);
+      file = await moveFile(file, to.path);
     }
+    _opened[id] = file.path;
     final row = SavedRoomFile(
       room: tag,
       id: id,
@@ -364,10 +379,18 @@ class SavedRoomService {
       thumbnail: thumbnail,
       path: file.path,
       ownCopy: own,
+      bookmark: own ? null : await _access.remember(file.path),
     );
     await _dao.putFile(row.toCompanion(false));
     room.files[id] = row;
     await _ownFilesChanged(room);
+  }
+
+  /// Our own file [f], where it can be read now.
+  Future<String?> _pathOf(SavedRoomFile f) async {
+    final bookmark = f.bookmark;
+    if (bookmark == null) return f.path;
+    return _opened[f.id] ??= await _access.reopen(bookmark) ?? f.path ?? '';
   }
 
   /// Takes one of our own files out of the room.

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bishare/core/identity/device_identity.dart';
+import 'package:bishare/core/io/file_access.dart';
 import 'package:bishare/core/server/transfer_types.dart';
 import 'package:bishare/core/storage/app_database.dart';
 import 'package:bishare/features/discovery/domain/discovered_device.dart';
@@ -33,6 +34,29 @@ class MemoryKeys implements SavedRoomKeyStore {
   Future<void> write(String tag, Uint8List key) async => keys[tag] = key;
   @override
   Future<void> delete(String tag) async => keys.remove(tag);
+}
+
+/// A system where the path of a file is enough.
+class _PlainAccess extends FileAccess {
+  const _PlainAccess();
+  @override
+  Future<String?> remember(String path) async => null;
+}
+
+/// Bookmarks that only say where the file is now.
+class _SandboxAccess extends FileAccess {
+  const _SandboxAccess(this.device);
+  final RoomDevice device;
+
+  @override
+  Future<String?> remember(String path) async => 'bookmark of $path';
+
+  @override
+  Future<String?> reopen(String bookmark) async {
+    device.reopened.add(bookmark);
+    // The user moved it meanwhile; a bookmark follows.
+    return '${bookmark.substring('bookmark of '.length)}.moved';
+  }
 }
 
 /// A whole device on loopback: its own database, keys, server and view of the
@@ -85,6 +109,15 @@ class RoomDevice {
 
   Directory get temp => Directory('${dir.path}/tmp');
 
+  /// Where the app keeps its copies for rooms. On iOS the path changes with
+  /// every update of the app.
+  late var copies = Directory('${dir.path}/rooms');
+
+  /// Plays the macOS sandbox: what was chosen can be read until the app
+  /// closes, afterwards only through a bookmark.
+  bool sandboxed = false;
+  final reopened = <String>[];
+
   static Future<RoomDevice> start(
     String name,
     DateTime Function() clock,
@@ -116,10 +149,11 @@ class RoomDevice {
       dao: db.savedRoomDao,
       keys: keys,
       devices: _devices.stream,
-      copies: Directory('${dir.path}/rooms'),
+      copies: copies,
       isTemporary: (path) => path.startsWith(temp.path),
       saveDirectory: () => saved,
       onReceived: (f) async => received.add(f),
+      access: sandboxed ? _SandboxAccess(this) : const _PlainAccess(),
       port: port,
       retryAfter: const Duration(milliseconds: 20),
       every: const Duration(seconds: 30), // tests call tick() themselves

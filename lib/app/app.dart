@@ -20,6 +20,7 @@ import '../features/history/presentation/history_cubit.dart';
 import '../features/inbox/presentation/inbox_cubit.dart';
 import '../features/nearby/presentation/nearby_cubit.dart';
 import '../features/room/data/local_room_service.dart';
+import '../features/room/data/saved_room_service.dart';
 import '../features/room/presentation/room_cubit.dart';
 import 'router.dart';
 import '../features/receive/presentation/receive_cubit.dart';
@@ -61,8 +62,7 @@ class _BIShareAppState extends State<BIShareApp> with WidgetsBindingObserver {
     switch (state) {
       case AppLifecycleState.resumed:
         _background = false;
-        unawaited(getIt<DiscoveryService>().restart());
-        unawaited(getIt<LocalRoomService>().resume());
+        unawaited(_backAgain());
       case AppLifecycleState.paused:
         _background = true;
         unawaited(_goodbyeWhenIdle());
@@ -72,6 +72,14 @@ class _BIShareAppState extends State<BIShareApp> with WidgetsBindingObserver {
       case AppLifecycleState.hidden:
         break;
     }
+  }
+
+  Future<void> _backAgain() async {
+    unawaited(getIt<LocalRoomService>().resume());
+    // Others answer our greetings at once: be reachable before greeting.
+    await getIt<TransferServer>().revive();
+    unawaited(getIt<DiscoveryService>().restart());
+    unawaited(getIt<SavedRoomService>().tick());
   }
 
   bool _background = false;
@@ -86,7 +94,9 @@ class _BIShareAppState extends State<BIShareApp> with WidgetsBindingObserver {
     try {
       final client = getIt<TransferClient>();
       final server = getIt<TransferServer>();
-      while (_background && (client.isSending || server.isReceiving)) {
+      final rooms = getIt<SavedRoomService>().transfers.active;
+      while (_background &&
+          (client.isSending || server.isReceiving || rooms.value.isNotEmpty)) {
         await Future<void>.delayed(const Duration(seconds: 2));
       }
       if (_background) _announceGoodbye();

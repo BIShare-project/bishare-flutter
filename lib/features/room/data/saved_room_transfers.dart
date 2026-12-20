@@ -74,6 +74,7 @@ class SavedRoomTransfers {
     required DeviceIdentity identity,
     required SavedRoomKeys? Function(String tag) keysOf,
     required SavedRoomFile? Function(String tag, String id) fileOf,
+    required Future<String?> Function(SavedRoomFile file) pathOf,
     required ({String host, int port, String alias})? Function(
       String tag,
       String fingerprint,
@@ -88,6 +89,7 @@ class SavedRoomTransfers {
   }) : _identity = identity,
        _keysOf = keysOf,
        _fileOf = fileOf,
+       _pathOf = pathOf,
        _addressOf = addressOf,
        _saveDirectory = saveDirectory,
        _onReceived = onReceived,
@@ -99,6 +101,7 @@ class SavedRoomTransfers {
   final DeviceIdentity _identity;
   final SavedRoomKeys? Function(String tag) _keysOf;
   final SavedRoomFile? Function(String tag, String id) _fileOf;
+  final Future<String?> Function(SavedRoomFile file) _pathOf;
   final ({String host, int port, String alias})? Function(
     String tag,
     String fingerprint,
@@ -143,12 +146,17 @@ class SavedRoomTransfers {
   Future<Response> serve(String tag, Map<String, dynamic> asked) async {
     final id = asked['id'];
     final shared = id is String ? _fileOf(tag, id) : null;
-    final path = shared?.path;
+    final path = shared?.path == null ? null : await _pathOf(shared!);
     final keys = _keysOf(tag);
     if (shared == null || path == null || keys == null) return Response(410);
     final file = File(path);
     final stat = file.statSync();
     if (stat.type != FileSystemEntityType.file) return Response(410);
+    try {
+      await (await file.open()).close();
+    } on FileSystemException {
+      return Response(410); // no longer allowed to read it
+    }
 
     final size = stat.size;
     final mtime = mtimeOf(file) ?? 0;

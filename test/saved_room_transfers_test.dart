@@ -183,6 +183,13 @@ void main() async {
     expect(phone.received, isEmpty);
   }, skip: skip);
 
+  test('a file its owner may no longer read counts as gone', () async {
+    final id = await shared(_bytes(10));
+    final path = '${laptop.dir.path}/clip.mp4';
+    Process.runSync('chmod', ['000', path]);
+    await expectLater(fetch(id), throwsProblem(SavedRoomFileProblem.gone));
+  }, skip: skip ?? (Platform.isWindows ? 'no chmod' : null));
+
   test('changed bytes are never saved', () async {
     final id = await shared(_bytes(3 * 1024 * 1024));
     laptop.tamper = (b) => b.length > 1000 ? ([...b]..[900] ^= 1) : b;
@@ -295,6 +302,45 @@ void main() async {
       expect(part.existsSync(), isFalse);
     }, skip: skip);
   });
+
+  test('a shared copy is found after the app folder moved', () async {
+    final copy = laptop.makeFile('photo.heic', temporary: true);
+    await laptop.rooms.share(laptop.room.tag, copy.path, mime: 'image/heic');
+    expect(copy.existsSync(), isFalse, reason: 'kept by the room now');
+    await eventually(() => phone.fileNames.contains('photo.heic'));
+
+    await laptop.sleep();
+    laptop.copies = laptop.copies.renameSync('${laptop.dir.path}/updated');
+    now = now.add(const Duration(seconds: 1));
+    await laptop.wake();
+    final file = await fetch(phone.room.files.single.file.id);
+    expect(file.readAsStringSync(), 'hello');
+  }, skip: skip);
+
+  test('a chosen file is opened again after the app was closed', () async {
+    await laptop.sleep();
+    laptop.sandboxed = true;
+    now = now.add(const Duration(seconds: 1));
+    await laptop.wake();
+    final file = laptop.makeFile('report.pdf');
+    await laptop.rooms.share(
+      laptop.room.tag,
+      file.path,
+      mime: 'application/pdf',
+    );
+    await eventually(() => phone.fileNames.contains('report.pdf'));
+    final id = phone.room.files.single.file.id;
+    await fetch(id);
+    expect(laptop.reopened, isEmpty, reason: 'still open since it was chosen');
+
+    await laptop.sleep();
+    file.renameSync('${file.path}.moved');
+    now = now.add(const Duration(seconds: 1));
+    await laptop.wake();
+    expect((await fetch(id)).readAsStringSync(), 'hello');
+    await fetch(id);
+    expect(laptop.reopened, hasLength(1), reason: 'once is enough');
+  }, skip: skip);
 
   test('deleting the room stops what is on its way', () async {
     final id = await shared(_bytes(20 * 1024 * 1024));

@@ -71,6 +71,10 @@ class SavedRoomFiles extends Table {
   /// Ours only: where the file is.
   TextColumn get path => text().nullable()();
 
+  /// Ours only: opens the file again after the app was closed, where the path
+  /// alone does not (`FileAccess`).
+  TextColumn get bookmark => text().nullable()();
+
   /// Ours only: [path] is a copy BIShare made for the room, deleted with it.
   BoolColumn get ownCopy => boolean().withDefault(const Constant(false))();
 

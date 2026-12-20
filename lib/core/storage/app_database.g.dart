@@ -8998,6 +8998,17 @@ class $SavedRoomFilesTable extends SavedRoomFiles
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _bookmarkMeta = const VerificationMeta(
+    'bookmark',
+  );
+  @override
+  late final GeneratedColumn<String> bookmark = GeneratedColumn<String>(
+    'bookmark',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _ownCopyMeta = const VerificationMeta(
     'ownCopy',
   );
@@ -9024,6 +9035,7 @@ class $SavedRoomFilesTable extends SavedRoomFiles
     sharedAt,
     thumbnail,
     path,
+    bookmark,
     ownCopy,
   ];
   @override
@@ -9103,6 +9115,12 @@ class $SavedRoomFilesTable extends SavedRoomFiles
         path.isAcceptableOrUnknown(data['path']!, _pathMeta),
       );
     }
+    if (data.containsKey('bookmark')) {
+      context.handle(
+        _bookmarkMeta,
+        bookmark.isAcceptableOrUnknown(data['bookmark']!, _bookmarkMeta),
+      );
+    }
     if (data.containsKey('own_copy')) {
       context.handle(
         _ownCopyMeta,
@@ -9154,6 +9172,10 @@ class $SavedRoomFilesTable extends SavedRoomFiles
         DriftSqlType.string,
         data['${effectivePrefix}path'],
       ),
+      bookmark: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}bookmark'],
+      ),
       ownCopy: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}own_copy'],
@@ -9182,6 +9204,10 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
   /// Ours only: where the file is.
   final String? path;
 
+  /// Ours only: opens the file again after the app was closed, where the path
+  /// alone does not (`FileAccess`).
+  final String? bookmark;
+
   /// Ours only: [path] is a copy BIShare made for the room, deleted with it.
   final bool ownCopy;
   const SavedRoomFile({
@@ -9194,6 +9220,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
     required this.sharedAt,
     this.thumbnail,
     this.path,
+    this.bookmark,
     required this.ownCopy,
   });
   @override
@@ -9212,6 +9239,9 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
     if (!nullToAbsent || path != null) {
       map['path'] = Variable<String>(path);
     }
+    if (!nullToAbsent || bookmark != null) {
+      map['bookmark'] = Variable<String>(bookmark);
+    }
     map['own_copy'] = Variable<bool>(ownCopy);
     return map;
   }
@@ -9229,6 +9259,9 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
           ? const Value.absent()
           : Value(thumbnail),
       path: path == null && nullToAbsent ? const Value.absent() : Value(path),
+      bookmark: bookmark == null && nullToAbsent
+          ? const Value.absent()
+          : Value(bookmark),
       ownCopy: Value(ownCopy),
     );
   }
@@ -9248,6 +9281,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
       sharedAt: serializer.fromJson<int>(json['sharedAt']),
       thumbnail: serializer.fromJson<String?>(json['thumbnail']),
       path: serializer.fromJson<String?>(json['path']),
+      bookmark: serializer.fromJson<String?>(json['bookmark']),
       ownCopy: serializer.fromJson<bool>(json['ownCopy']),
     );
   }
@@ -9264,6 +9298,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
       'sharedAt': serializer.toJson<int>(sharedAt),
       'thumbnail': serializer.toJson<String?>(thumbnail),
       'path': serializer.toJson<String?>(path),
+      'bookmark': serializer.toJson<String?>(bookmark),
       'ownCopy': serializer.toJson<bool>(ownCopy),
     };
   }
@@ -9278,6 +9313,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
     int? sharedAt,
     Value<String?> thumbnail = const Value.absent(),
     Value<String?> path = const Value.absent(),
+    Value<String?> bookmark = const Value.absent(),
     bool? ownCopy,
   }) => SavedRoomFile(
     room: room ?? this.room,
@@ -9289,6 +9325,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
     sharedAt: sharedAt ?? this.sharedAt,
     thumbnail: thumbnail.present ? thumbnail.value : this.thumbnail,
     path: path.present ? path.value : this.path,
+    bookmark: bookmark.present ? bookmark.value : this.bookmark,
     ownCopy: ownCopy ?? this.ownCopy,
   );
   SavedRoomFile copyWithCompanion(SavedRoomFilesCompanion data) {
@@ -9302,6 +9339,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
       sharedAt: data.sharedAt.present ? data.sharedAt.value : this.sharedAt,
       thumbnail: data.thumbnail.present ? data.thumbnail.value : this.thumbnail,
       path: data.path.present ? data.path.value : this.path,
+      bookmark: data.bookmark.present ? data.bookmark.value : this.bookmark,
       ownCopy: data.ownCopy.present ? data.ownCopy.value : this.ownCopy,
     );
   }
@@ -9318,6 +9356,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
           ..write('sharedAt: $sharedAt, ')
           ..write('thumbnail: $thumbnail, ')
           ..write('path: $path, ')
+          ..write('bookmark: $bookmark, ')
           ..write('ownCopy: $ownCopy')
           ..write(')'))
         .toString();
@@ -9334,6 +9373,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
     sharedAt,
     thumbnail,
     path,
+    bookmark,
     ownCopy,
   );
   @override
@@ -9349,6 +9389,7 @@ class SavedRoomFile extends DataClass implements Insertable<SavedRoomFile> {
           other.sharedAt == this.sharedAt &&
           other.thumbnail == this.thumbnail &&
           other.path == this.path &&
+          other.bookmark == this.bookmark &&
           other.ownCopy == this.ownCopy);
 }
 
@@ -9362,6 +9403,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
   final Value<int> sharedAt;
   final Value<String?> thumbnail;
   final Value<String?> path;
+  final Value<String?> bookmark;
   final Value<bool> ownCopy;
   final Value<int> rowid;
   const SavedRoomFilesCompanion({
@@ -9374,6 +9416,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
     this.sharedAt = const Value.absent(),
     this.thumbnail = const Value.absent(),
     this.path = const Value.absent(),
+    this.bookmark = const Value.absent(),
     this.ownCopy = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -9387,6 +9430,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
     required int sharedAt,
     this.thumbnail = const Value.absent(),
     this.path = const Value.absent(),
+    this.bookmark = const Value.absent(),
     this.ownCopy = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : room = Value(room),
@@ -9406,6 +9450,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
     Expression<int>? sharedAt,
     Expression<String>? thumbnail,
     Expression<String>? path,
+    Expression<String>? bookmark,
     Expression<bool>? ownCopy,
     Expression<int>? rowid,
   }) {
@@ -9419,6 +9464,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
       if (sharedAt != null) 'shared_at': sharedAt,
       if (thumbnail != null) 'thumbnail': thumbnail,
       if (path != null) 'path': path,
+      if (bookmark != null) 'bookmark': bookmark,
       if (ownCopy != null) 'own_copy': ownCopy,
       if (rowid != null) 'rowid': rowid,
     });
@@ -9434,6 +9480,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
     Value<int>? sharedAt,
     Value<String?>? thumbnail,
     Value<String?>? path,
+    Value<String?>? bookmark,
     Value<bool>? ownCopy,
     Value<int>? rowid,
   }) {
@@ -9447,6 +9494,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
       sharedAt: sharedAt ?? this.sharedAt,
       thumbnail: thumbnail ?? this.thumbnail,
       path: path ?? this.path,
+      bookmark: bookmark ?? this.bookmark,
       ownCopy: ownCopy ?? this.ownCopy,
       rowid: rowid ?? this.rowid,
     );
@@ -9482,6 +9530,9 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
     if (path.present) {
       map['path'] = Variable<String>(path.value);
     }
+    if (bookmark.present) {
+      map['bookmark'] = Variable<String>(bookmark.value);
+    }
     if (ownCopy.present) {
       map['own_copy'] = Variable<bool>(ownCopy.value);
     }
@@ -9503,6 +9554,7 @@ class SavedRoomFilesCompanion extends UpdateCompanion<SavedRoomFile> {
           ..write('sharedAt: $sharedAt, ')
           ..write('thumbnail: $thumbnail, ')
           ..write('path: $path, ')
+          ..write('bookmark: $bookmark, ')
           ..write('ownCopy: $ownCopy, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -14223,6 +14275,7 @@ typedef $$SavedRoomFilesTableCreateCompanionBuilder =
       required int sharedAt,
       Value<String?> thumbnail,
       Value<String?> path,
+      Value<String?> bookmark,
       Value<bool> ownCopy,
       Value<int> rowid,
     });
@@ -14237,6 +14290,7 @@ typedef $$SavedRoomFilesTableUpdateCompanionBuilder =
       Value<int> sharedAt,
       Value<String?> thumbnail,
       Value<String?> path,
+      Value<String?> bookmark,
       Value<bool> ownCopy,
       Value<int> rowid,
     });
@@ -14292,6 +14346,11 @@ class $$SavedRoomFilesTableFilterComposer
 
   ColumnFilters<String> get path => $composableBuilder(
     column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookmark => $composableBuilder(
+    column: $table.bookmark,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -14355,6 +14414,11 @@ class $$SavedRoomFilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get bookmark => $composableBuilder(
+    column: $table.bookmark,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get ownCopy => $composableBuilder(
     column: $table.ownCopy,
     builder: (column) => ColumnOrderings(column),
@@ -14396,6 +14460,9 @@ class $$SavedRoomFilesTableAnnotationComposer
 
   GeneratedColumn<String> get path =>
       $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<String> get bookmark =>
+      $composableBuilder(column: $table.bookmark, builder: (column) => column);
 
   GeneratedColumn<bool> get ownCopy =>
       $composableBuilder(column: $table.ownCopy, builder: (column) => column);
@@ -14443,6 +14510,7 @@ class $$SavedRoomFilesTableTableManager
                 Value<int> sharedAt = const Value.absent(),
                 Value<String?> thumbnail = const Value.absent(),
                 Value<String?> path = const Value.absent(),
+                Value<String?> bookmark = const Value.absent(),
                 Value<bool> ownCopy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedRoomFilesCompanion(
@@ -14455,6 +14523,7 @@ class $$SavedRoomFilesTableTableManager
                 sharedAt: sharedAt,
                 thumbnail: thumbnail,
                 path: path,
+                bookmark: bookmark,
                 ownCopy: ownCopy,
                 rowid: rowid,
               ),
@@ -14469,6 +14538,7 @@ class $$SavedRoomFilesTableTableManager
                 required int sharedAt,
                 Value<String?> thumbnail = const Value.absent(),
                 Value<String?> path = const Value.absent(),
+                Value<String?> bookmark = const Value.absent(),
                 Value<bool> ownCopy = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavedRoomFilesCompanion.insert(
@@ -14481,6 +14551,7 @@ class $$SavedRoomFilesTableTableManager
                 sharedAt: sharedAt,
                 thumbnail: thumbnail,
                 path: path,
+                bookmark: bookmark,
                 ownCopy: ownCopy,
                 rowid: rowid,
               ),

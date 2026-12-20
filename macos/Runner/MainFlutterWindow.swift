@@ -42,6 +42,12 @@ class MainFlutterWindow: NSWindow {
         // "Use default" — forget the custom folder so it isn't restored next launch.
         self.clearFolderBookmark()
         result(nil)
+      case "bookmark":
+        let path = (call.arguments as? [String: Any])?["path"] as? String
+        result(self.bookmark(path: path))
+      case "openBookmark":
+        let bookmark = (call.arguments as? [String: Any])?["bookmark"] as? String
+        result(self.openBookmark(bookmark))
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -161,6 +167,30 @@ class MainFlutterWindow: NSWindow {
       options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil) {
       UserDefaults.standard.set(fresh, forKey: bookmarkKey)
     }
+    return url.path
+  }
+
+  /// A file the user chose, to be opened again after BIShare was closed. See
+  /// FileAccess on the Dart side.
+  private func bookmark(path: String?) -> String? {
+    guard let path = path else { return nil }
+    let data = try? URL(fileURLWithPath: path).bookmarkData(
+      options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess],
+      includingResourceValuesForKeys: nil, relativeTo: nil)
+    return data?.base64EncodedString()
+  }
+
+  /// Opens the file of [bookmark] for the rest of this run; its path now, or
+  /// nil when it is gone.
+  private func openBookmark(_ bookmark: String?) -> String? {
+    guard let bookmark = bookmark, let data = Data(base64Encoded: bookmark) else { return nil }
+    var stale = false
+    guard let url = try? URL(
+      resolvingBookmarkData: data,
+      options: [.withSecurityScope],
+      relativeTo: nil,
+      bookmarkDataIsStale: &stale),
+      url.startAccessingSecurityScopedResource() else { return nil }
     return url.path
   }
 
