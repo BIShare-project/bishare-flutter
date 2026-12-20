@@ -1,6 +1,6 @@
 cask "bishare" do
-  version "2.9.2"
-  sha256 "06bafbaa7d94e3e71f31abc12f7dac10adc06f57822ee1f04439afb475911198" # filled by packaging/bump.sh
+  version "2.9.5"
+  sha256 "89460297dcec44dd561c367906c0788386b8598d7252b910b33416e93f2d64db" # filled by packaging/bump.sh
 
   url "https://github.com/BIShare-project/bishare-flutter/releases/download/v#{version}/BIShare-#{version}-macos.dmg"
   name "BIShare"
