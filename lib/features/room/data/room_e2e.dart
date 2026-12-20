@@ -55,9 +55,9 @@ abstract final class RoomE2E {
   static Uint8List random(int n) =>
       Uint8List.fromList(List<int>.generate(n, (_) => _rng.nextInt(256)));
 
-  // ── primitives ──────────────────────────────────────────────────────────
+  // ── primitives (saved rooms use them too) ───────────────────────────────
 
-  static Future<Uint8List> _hkdf(
+  static Future<Uint8List> hkdf(
     List<int> ikm,
     List<int> salt,
     String info,
@@ -71,7 +71,7 @@ abstract final class RoomE2E {
     return Uint8List.fromList(await key.extractBytes());
   }
 
-  static Future<Uint8List> _seal(
+  static Future<Uint8List> seal(
     List<int> key,
     List<int> plain,
     String aad, {
@@ -87,7 +87,7 @@ abstract final class RoomE2E {
     return Uint8List.fromList([...n, ...box.cipherText, ...box.mac.bytes]);
   }
 
-  static Future<Uint8List> _open(List<int> key, Uint8List sealed, String aad) async {
+  static Future<Uint8List> open(List<int> key, Uint8List sealed, String aad) async {
     if (sealed.length < 12 + 16) throw const RoomKeyException('sealed box too short');
     try {
       final plain = await _aes.decrypt(
@@ -110,7 +110,7 @@ abstract final class RoomE2E {
   static Uint8List newRoomKey() => random(32);
 
   static Future<String> keyId(List<int> roomKey) async =>
-      b64u(await _hkdf(roomKey, Uint8List(32), _kidInfo, 16));
+      b64u(await hkdf(roomKey, Uint8List(32), _kidInfo, 16));
 
   // ── files ───────────────────────────────────────────────────────────────
 
@@ -119,8 +119,8 @@ abstract final class RoomE2E {
     List<int> salt,
   ) async {
     final keys = await Future.wait([
-      _hkdf(roomKey, salt, _fileInfo, 32),
-      _hkdf(roomKey, salt, _metaInfo, 32),
+      hkdf(roomKey, salt, _fileInfo, 32),
+      hkdf(roomKey, salt, _metaInfo, 32),
     ]);
     return (fileKey: keys[0], metaKey: keys[1]);
   }
@@ -142,7 +142,7 @@ abstract final class RoomE2E {
       's': meta.size,
       if (meta.thumbnail != null && meta.thumbnail!.isNotEmpty) 'th': meta.thumbnail,
     });
-    final box = await _seal(keys.metaKey, utf8.encode(json), _metaInfo, nonce: nonce);
+    final box = await seal(keys.metaKey, utf8.encode(json), _metaInfo, nonce: nonce);
     return SealedRoomFile(salt: b64u(s), meta: b64u(box), fileKey: keys.fileKey);
   }
 
@@ -154,7 +154,7 @@ abstract final class RoomE2E {
     String metaB64,
   ) async {
     final keys = await fileKeys(roomKey, fromB64u(saltB64));
-    final plain = await _open(keys.metaKey, fromB64u(metaB64), _metaInfo);
+    final plain = await open(keys.metaKey, fromB64u(metaB64), _metaInfo);
     final Object? j;
     try {
       j = jsonDecode(utf8.decode(plain));
@@ -200,7 +200,7 @@ abstract final class RoomE2E {
       remotePublicKey: SimplePublicKey(theirPub, type: KeyPairType.x25519),
     )).extractBytes();
     if (shared.every((b) => b == 0)) throw const RoomKeyException('bad public key');
-    return _hkdf(shared, [...joinerPub, ...granterPub], _grantInfo, 32);
+    return hkdf(shared, [...joinerPub, ...granterPub], _grantInfo, 32);
   }
 
   /// A member who holds K seals it for a joiner.
@@ -213,7 +213,7 @@ abstract final class RoomE2E {
   }) async {
     final joinerPub = fromB64u(joinerPubB64);
     final wrap = await _wrapKey(mine, joinerPub, joinerPub, mine.publicKey);
-    return b64u(await _seal(wrap, roomKey, roomCode, nonce: nonce));
+    return b64u(await seal(wrap, roomKey, roomCode, nonce: nonce));
   }
 
   /// The joiner opens a grant and accepts K only if it matches the room's kid.
@@ -226,7 +226,7 @@ abstract final class RoomE2E {
   ) async {
     final granterPub = fromB64u(granterPubB64);
     final wrap = await _wrapKey(mine, granterPub, mine.publicKey, granterPub);
-    final key = await _open(wrap, fromB64u(boxB64), roomCode);
+    final key = await open(wrap, fromB64u(boxB64), roomCode);
     if (key.length != 32 || await keyId(key) != expectedKid) {
       throw const RoomKeyException('key does not belong to this room');
     }
