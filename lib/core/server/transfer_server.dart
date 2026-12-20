@@ -27,6 +27,7 @@ import '../../src/rust/api/quic.dart' as quic;
 import 'browser_share.dart';
 import 'browser_upload_store.dart';
 import 'receive_naming.dart';
+import 'remote_address.dart';
 import 'transfer_types.dart';
 import 'web_share_paths.dart';
 import 'zip_stream.dart';
@@ -730,7 +731,7 @@ class TransferServer {
   Future<Response> _handleInfo(Request request) async {
     if (hidden) return _error('Device is hidden', BIShareStatus.forbidden);
     if (request.headers[BIShareApi.helloHeader] != null) {
-      final ip = _remoteIPv4(request);
+      final ip = remoteIPv4Of(request);
       if (ip != null) _hellos.add(ip);
     }
     final info = await _identity.makeDeviceInfo();
@@ -1993,20 +1994,6 @@ class TransferServer {
 
   Response _error(String message, int status) =>
       _json({'message': message}, status: status);
-
-  /// The caller's IPv4 address. The socket is dual-stack, so an IPv4 peer
-  /// arrives as `::ffff:a.b.c.d`; a real IPv6 caller gives null.
-  static String? _remoteIPv4(Request request) {
-    final info = request.context['shelf.io.connection_info'];
-    if (info is! HttpConnectionInfo) return null;
-    final address = info.remoteAddress;
-    if (address.type == InternetAddressType.IPv4) return address.address;
-    const mapped = '::ffff:';
-    final raw = address.address.toLowerCase();
-    return raw.startsWith(mapped) && raw.contains('.')
-        ? raw.substring(mapped.length)
-        : null;
-  }
 
   Middleware _logRequests() =>
       (inner) =>

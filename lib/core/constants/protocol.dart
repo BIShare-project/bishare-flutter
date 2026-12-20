@@ -123,6 +123,15 @@ class BIShareApi {
   static const String roomKicked = '/api/v1/room/kicked';
   static const String roomMemberJoined = '/api/v1/room/member-joined';
   static const String roomMemberLeft = '/api/v1/room/member-left';
+
+  // Saved rooms (port [BISharePort.main]); see SavedRoomService.
+  static const String savedRoom = '/api/v1/saved-room';
+
+  /// A sealed message between two members.
+  static const String savedRoomMessage = '$savedRoom/message';
+
+  /// Names the room of a saved-room request (`SavedRoomKeys.tag`).
+  static const String savedRoomHeader = 'x-bishare-room';
 }
 
 /// Protocol-level configuration constants.
