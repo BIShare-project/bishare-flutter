@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math';
 
 import 'package:dio/dio.dart' as dio;
 import 'package:flutter/foundation.dart';
@@ -17,6 +16,7 @@ import '../../../core/rust/rust_facade.dart';
 import '../../../core/server/receive_naming.dart';
 import '../../../core/server/transfer_types.dart';
 import '../../../core/storage/app_database.dart';
+import 'room_activity.dart';
 import 'room_e2e.dart';
 import 'saved_room_crypto.dart';
 
@@ -44,28 +44,6 @@ class SavedRoomFileException implements Exception {
   String toString() => 'SavedRoomFileException: ${reason.name}';
 }
 
-/// A file of a saved room on its way, in either direction.
-@immutable
-class RoomTransfer {
-  const RoomTransfer({
-    required this.fileId,
-    required this.name,
-    required this.alias,
-    required this.sending,
-    required this.done,
-    required this.total,
-  });
-
-  final String fileId;
-  final String name;
-
-  /// The other device.
-  final String alias;
-  final bool sending;
-  final int done;
-  final int total;
-}
-
 /// Moving the files of saved rooms: straight from the device that shares one,
 /// encrypted under a key of its own for every request, and continued where a
 /// cut connection left off.
@@ -85,6 +63,7 @@ class SavedRoomTransfers {
     required bool Function() addSender,
     required int Function() nextNumber,
     Duration retryAfter = const Duration(seconds: 1),
+    required RoomActivity activity,
     DateTime Function() now = DateTime.now,
   }) : _identity = identity,
        _keysOf = keysOf,
@@ -96,6 +75,7 @@ class SavedRoomTransfers {
        _addSender = addSender,
        _nextNumber = nextNumber,
        _retryAfter = retryAfter,
+       _activity = activity,
        _now = now;
 
   final DeviceIdentity _identity;
@@ -127,11 +107,8 @@ class SavedRoomTransfers {
     ),
   );
 
-  /// Everything on its way right now.
-  final ValueNotifier<List<RoomTransfer>> active = ValueNotifier(const []);
-  final Map<Object, RoomTransfer> _live = {};
+  final RoomActivity _activity;
   final Map<String, _Download> _downloads = {};
-  DateTime _shownAt = DateTime(0);
 
   void dispose() {
     for (final d in _downloads.values) {
@@ -177,7 +154,7 @@ class SavedRoomTransfers {
     final key = await keys.fileKey('${asked['rid']}', salt);
     final alias = _addressOf(tag, '${asked['from']}')?.alias ?? '';
     return Response.ok(
-      _counted(
+      _activity.counted(
         SealedFrames.seal(
           key: key,
           head: head,
@@ -202,24 +179,6 @@ class SavedRoomTransfers {
     );
   }
 
-  Stream<List<int>> _counted(
-    Stream<List<int>> frames,
-    RoomTransfer transfer,
-  ) async* {
-    final ticket = Object();
-    var done = transfer.done;
-    try {
-      _note(ticket, transfer, done);
-      await for (final frame in frames) {
-        yield frame;
-        done = min(done + frame.length, transfer.total);
-        _note(ticket, transfer, done);
-      }
-    } finally {
-      _finish(ticket);
-    }
-  }
-
   // ---- Fetching ----
 
   /// Fetches file [id] of room [tag] from the device that shares it, into
@@ -234,7 +193,7 @@ class SavedRoomTransfers {
     _downloads[id] = download;
     return download.result = _run(tag, id, download).whenComplete(() {
       if (identical(_downloads[id], download)) _downloads.remove(id);
-      _finish(download);
+      _activity.end(download);
     });
   }
 
@@ -361,12 +320,20 @@ class SavedRoomTransfers {
           out = await part.file.open(
             mode: done == 0 ? FileMode.writeOnly : FileMode.writeOnlyAppend,
           );
-          _note(download, _progressOf(shared, address.alias, part.size), done);
+          _activity.note(
+            download,
+            _progressOf(shared, address.alias, part.size),
+            done,
+          );
           continue;
         }
         await out!.writeFrom(plain);
         done += plain.length;
-        _note(download, _progressOf(shared, address.alias, part.size), done);
+        _activity.note(
+          download,
+          _progressOf(shared, address.alias, part.size),
+          done,
+        );
       }
       return part;
     } on dio.DioException {
@@ -444,29 +411,6 @@ class SavedRoomTransfers {
       }
     }
     return file;
-  }
-
-  // ---- Progress ----
-
-  void _note(Object ticket, RoomTransfer t, int done) {
-    final first = !_live.containsKey(ticket);
-    _live[ticket] = RoomTransfer(
-      fileId: t.fileId,
-      name: t.name,
-      alias: t.alias,
-      sending: t.sending,
-      done: done,
-      total: t.total,
-    );
-    final now = DateTime.now();
-    if (!first && now.difference(_shownAt).inMilliseconds < 100) return;
-    _shownAt = now;
-    active.value = List.unmodifiable(_live.values);
-  }
-
-  void _finish(Object ticket) {
-    if (_live.remove(ticket) == null) return;
-    active.value = List.unmodifiable(_live.values);
   }
 }
 

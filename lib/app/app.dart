@@ -20,6 +20,7 @@ import '../features/history/presentation/history_cubit.dart';
 import '../features/inbox/presentation/inbox_cubit.dart';
 import '../features/nearby/presentation/nearby_cubit.dart';
 import '../features/room/data/local_room_service.dart';
+import '../features/room/data/room_activity.dart';
 import '../features/room/data/saved_room_service.dart';
 import '../features/room/presentation/room_cubit.dart';
 import 'router.dart';
@@ -94,7 +95,7 @@ class _BIShareAppState extends State<BIShareApp> with WidgetsBindingObserver {
     try {
       final client = getIt<TransferClient>();
       final server = getIt<TransferServer>();
-      final rooms = getIt<SavedRoomService>().transfers.active;
+      final rooms = getIt<RoomActivity>().live;
       while (_background &&
           (client.isSending || server.isReceiving || rooms.value.isNotEmpty)) {
         await Future<void>.delayed(const Duration(seconds: 2));
@@ -135,7 +136,7 @@ class _BIShareAppState extends State<BIShareApp> with WidgetsBindingObserver {
         BlocProvider(create: (_) => ClipboardCubit(getIt(), getIt())),
         BlocProvider(create: (_) => InboxCubit(getIt(), prefs: getIt())),
         BlocProvider(create: (_) => HistoryCubit(getIt())),
-        BlocProvider(create: (_) => RoomCubit(getIt(), getIt(), getIt())),
+        BlocProvider(create: (_) => RoomCubit(getIt(), getIt(), getIt(), getIt())),
         BlocProvider(create: (_) => NearbyCubit(getIt(), getIt(), getIt())),
         BlocProvider(create: (_) => WebNearbyCubit(getIt(), getIt())),
         BlocProvider(

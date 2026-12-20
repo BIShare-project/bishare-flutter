@@ -32,6 +32,7 @@ import '../../features/remote/data/cloud_config_service.dart';
 import '../../features/remote/data/cloud_transfer_service.dart';
 import '../../features/remote/data/stream_relay_service.dart';
 import '../../features/room/data/local_room_service.dart';
+import '../../features/room/data/room_activity.dart';
 import '../../features/room/data/room_service.dart';
 import '../../features/room/data/saved_room_keys.dart';
 import '../../features/room/data/saved_room_service.dart';
@@ -189,6 +190,8 @@ Future<void> setupLocator() async {
   // opt-out). Never awaited: startup does not depend on the network.
   telemetry.recordActive();
 
+  // What is on its way in rooms of any kind.
+  final roomActivity = RoomActivity();
   final pickedCopies = await pickedCopyFolders();
   final savedRooms = SavedRoomService(
     identity: identity,
@@ -200,6 +203,7 @@ Future<void> setupLocator() async {
     saveDirectory: () => server.saveDirectory,
     onReceived: history.recordReceived,
     addSender: () => server.nameWithSender,
+    activity: roomActivity,
   );
   server.onSavedRoom = savedRooms.handle;
 
@@ -229,8 +233,15 @@ Future<void> setupLocator() async {
       RoomService(identity, server, history, prefs),
     )
     ..registerSingleton<LocalRoomService>(
-      LocalRoomService(identity, server, history, telemetry),
+      LocalRoomService(
+        identity,
+        server,
+        history,
+        telemetry,
+        activity: roomActivity,
+      ),
     )
+    ..registerSingleton<RoomActivity>(roomActivity)
     ..registerSingleton<SavedRoomService>(savedRooms)
     ..registerSingleton<WebrtcRoomService>(
       WebrtcRoomService(identity, server, history),

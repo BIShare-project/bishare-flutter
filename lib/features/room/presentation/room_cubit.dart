@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../remote/data/cloud_transfer_service.dart' show CloudDownloadException;
 import '../data/local_room_service.dart';
+import '../data/room_activity.dart';
 import '../data/room_e2e.dart' show RoomE2E;
 import '../data/room_service.dart';
 import '../../../core/io/file_thumbnail.dart';
@@ -94,7 +95,8 @@ class RoomState {
 /// Drives the Rooms screen: create/join a remote room, keep members + shared
 /// files live over the WebSocket, add + download files.
 class RoomCubit extends Cubit<RoomState> {
-  RoomCubit(this._remote, this._local, this._webrtc) : super(const RoomState()) {
+  RoomCubit(this._remote, this._local, this._webrtc, this._activity)
+    : super(const RoomState()) {
     _remoteSub = _remote.events.listen(_onEvent);
     _localSub = _local.events.listen(_onEvent);
     _webrtcSub = _webrtc.events.listen(_onEvent);
@@ -103,6 +105,7 @@ class RoomCubit extends Cubit<RoomState> {
   final RoomService _remote;
   final LocalRoomService _local;
   final WebrtcRoomService _webrtc;
+  final RoomActivity _activity;
   late final StreamSubscription<RoomEvent> _remoteSub;
   late final StreamSubscription<RoomEvent> _localSub;
   late final StreamSubscription<RoomEvent> _webrtcSub;
@@ -379,12 +382,23 @@ class RoomCubit extends Cubit<RoomState> {
       } else if (_isWebrtc) {
         await _webrtc.addFile(file, name: name, mime: mime);
       } else {
-        await _remote.uploadFile(
-          code,
-          file,
-          fileName: name,
-          mimeType: mime,
-          thumbnailBase64: thumb,
+        await _activity.during(
+          RoomTransfer(
+            fileId: file.path,
+            name: name,
+            alias: '',
+            sending: true,
+            done: 0,
+            total: await file.length(),
+          ),
+          (onProgress) => _remote.uploadFile(
+            code,
+            file,
+            fileName: name,
+            mimeType: mime,
+            thumbnailBase64: thumb,
+            onProgress: onProgress,
+          ),
         );
       }
       noteTransferSuccess();
@@ -411,7 +425,11 @@ class RoomCubit extends Cubit<RoomState> {
       if (_localDual && _webrtc.hasFile(file.id)) return _webrtc.downloadFile(file);
       return _local.downloadFile(file);
     }
-    return _remote.downloadFile(code, file);
+    return _activity.during(
+      _arriving(file),
+      (onProgress) =>
+          _remote.downloadFile(code, file, onProgress: onProgress),
+    );
   }
 
   /// Download a shared file to a temp location for previewing (no Inbox record).
@@ -423,8 +441,21 @@ class RoomCubit extends Cubit<RoomState> {
       if (_localDual && _webrtc.hasFile(file.id)) return _webrtc.downloadToTemp(file);
       return _local.downloadToTemp(file);
     }
-    return _remote.downloadToTemp(code, file);
+    return _activity.during(
+      _arriving(file),
+      (onProgress) =>
+          _remote.downloadToTemp(code, file, onProgress: onProgress),
+    );
   }
+
+  static RoomTransfer _arriving(RoomFile file) => RoomTransfer(
+    fileId: file.id,
+    name: file.fileName,
+    alias: file.ownerAlias,
+    sending: false,
+    done: 0,
+    total: file.size,
+  );
 
   Future<void> leave() async {
     final s = state.session;

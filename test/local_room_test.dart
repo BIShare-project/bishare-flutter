@@ -8,7 +8,9 @@ import 'package:bishare/core/server/transfer_server.dart';
 import 'package:bishare/core/telemetry/telemetry_service.dart';
 import 'package:bishare/features/history/data/history_repository.dart';
 import 'package:bishare/features/room/data/local_room_service.dart';
+import 'package:bishare/features/room/data/room_activity.dart';
 import 'package:bishare/features/room/data/room_service.dart';
+import 'package:bishare/features/room/domain/room_models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Identity implements DeviceIdentity {
@@ -23,6 +25,9 @@ class _Identity implements DeviceIdentity {
 }
 
 class _Server implements TransferServer {
+  _Server(this.saveDirectory);
+  @override
+  Directory saveDirectory;
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
 }
@@ -47,6 +52,9 @@ class _Host {
   String code = 'ABCD';
   String fingerprint = 'host-fp';
   final files = <Map<String, dynamic>>[];
+
+  /// The queries of the devices that asked to join.
+  final joins = <Map<String, String>>[];
 
   /// Files other members told us about.
   final announced = <Map<String, dynamic>>[];
@@ -73,6 +81,7 @@ class _Host {
       final Object body;
       switch (req.uri.path) {
         case BIShareApi.roomJoin:
+          joins.add(req.uri.queryParameters);
           body = {
             'members': [member],
             'files': files,
@@ -113,6 +122,7 @@ void main() {
   late List<RoomEvent> events;
   late StreamSubscription<RoomEvent> sub;
   late Directory tmp;
+  late RoomActivity activity;
 
   setUp(() async {
     tmp = await Directory.systemTemp.createTemp('bishare-local-room-');
@@ -120,9 +130,10 @@ void main() {
     await host.wake();
     member = LocalRoomService(
       _Identity(),
-      _Server(),
+      _Server(tmp),
       _History(),
       _Telemetry(),
+      activity: activity = RoomActivity(),
       port: await _freePort(),
       pollInterval: _poll,
     );
@@ -259,6 +270,104 @@ void main() {
       await member.resume();
       expect(events, isEmpty);
       expect(member.server, isNull);
+    });
+  });
+
+  group('the code', () {
+    Future<int> join(String extra) async {
+      final client = HttpClient();
+      try {
+        final req = await client.postUrl(
+          Uri.parse(
+            'http://127.0.0.1:${member.port}${BIShareApi.roomJoin}'
+            '?fingerprint=peer-fp&alias=Peer&host=127.0.0.1&port=1$extra',
+          ),
+        );
+        final res = await req.close();
+        await res.drain<void>();
+        return res.statusCode;
+      } finally {
+        client.close(force: true);
+      }
+    }
+
+    test('is sent when joining', () {
+      expect(host.joins.single['code'], 'ABCD');
+    });
+
+    test('a wrong one is refused and adds nobody', () async {
+      expect(await join('&code=WXYZ'), 403);
+      expect(events.whereType<RoomMemberJoinedEvent>(), isEmpty);
+      expect(await join('&code=ABCD'), 200);
+    });
+
+    test('none at all is an app from before 2.10', () async {
+      expect(await join(''), 200);
+    });
+  });
+
+  group('a file on its way', () {
+    /// The member shares [size] bytes and downloads them from itself.
+    Future<RoomFile> shared(int size) async {
+      final file = File('${tmp.path}/film.mp4')
+        ..writeAsBytesSync(List.filled(size, 7));
+      file.setLastModifiedSync(DateTime.utc(2024, 2, 3, 4, 5, 6));
+      await member.addFile(file, name: 'film.mp4', mime: 'video/mp4');
+      await _post(member.port, BIShareApi.roomMemberJoined, {
+        'fingerprint': 'me-too',
+        'alias': 'Me too',
+        'deviceType': 'mobile',
+        'host': '127.0.0.1',
+        'port': member.port,
+      });
+      await pumpEventQueue();
+      final own = events.whereType<RoomFileAddedEvent>().single.file;
+      return RoomFile(
+        id: own.id,
+        fileName: own.fileName,
+        fileType: own.fileType,
+        size: size,
+        ownerFingerprint: 'me-too',
+        ownerAlias: 'Me too',
+      );
+    }
+
+    test('both sides see how far it is', () async {
+      const size = 8 * 1024 * 1024;
+      final file = await shared(size);
+      final sending = <int>[];
+      final receiving = <int>[];
+      activity.live.addListener(() {
+        for (final t in activity.live.value) {
+          expect(t.fileId, file.id);
+          expect(t.name, 'film.mp4');
+          expect(t.total, size);
+          (t.sending ? sending : receiving).add(t.done);
+        }
+      });
+      final saved = await member.downloadFile(file);
+      expect(saved.lengthSync(), size);
+      expect(receiving, isNotEmpty);
+      expect(receiving, [...receiving]..sort());
+      expect(sending, isNotEmpty);
+      await settle(1);
+      expect(activity.live.value, isEmpty);
+    });
+
+    test('keeps its date', () async {
+      final saved = await member.downloadFile(await shared(10));
+      expect(
+        saved.lastModifiedSync().toUtc(),
+        DateTime.utc(2024, 2, 3, 4, 5, 6),
+      );
+    });
+
+    test('that fails is no longer on its way, and leaves nothing', () async {
+      final file = await shared(10);
+      File('${tmp.path}/film.mp4').deleteSync();
+      await expectLater(member.downloadFile(file), throwsA(anything));
+      expect(activity.live.value, isEmpty);
+      expect(tmp.listSync(recursive: true).whereType<File>(), isEmpty);
     });
   });
 

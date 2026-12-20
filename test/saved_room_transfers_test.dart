@@ -113,7 +113,7 @@ void main() async {
   test('progress grows to the full size, then the transfer is gone', () async {
     final id = await shared(_bytes(5 * 1024 * 1024));
     final seen = <int>[];
-    final transfers = phone.rooms.transfers.active;
+    final transfers = phone.activity.live;
     void note() {
       for (final t in transfers.value) {
         expect(t.total, 5 * 1024 * 1024);
@@ -134,7 +134,7 @@ void main() async {
   test('the device that sends knows it is sending', () async {
     final id = await shared(_bytes(5 * 1024 * 1024));
     var sending = false;
-    final transfers = laptop.rooms.transfers.active;
+    final transfers = laptop.activity.live;
     void note() => sending |= transfers.value.any((t) => t.sending);
     transfers.addListener(note);
     await fetch(id);
@@ -205,11 +205,11 @@ void main() async {
       failing,
       throwsProblem(SavedRoomFileProblem.stopped),
     );
-    await eventually(() => phone.rooms.transfers.active.value.isNotEmpty);
+    await eventually(() => phone.activity.live.value.isNotEmpty);
     phone.rooms.transfers.stop(id);
     await stopped;
     expect(phone.savedNames, isEmpty);
-    expect(phone.rooms.transfers.active.value, isEmpty);
+    expect(phone.activity.live.value, isEmpty);
   }, skip: skip);
 
   test('a preview goes to a temporary place and not to the Inbox', () async {
@@ -348,7 +348,7 @@ void main() async {
       fetch(id),
       throwsProblem(SavedRoomFileProblem.stopped),
     );
-    await eventually(() => phone.rooms.transfers.active.value.isNotEmpty);
+    await eventually(() => phone.activity.live.value.isNotEmpty);
     await phone.rooms.delete(phone.room.tag);
     await stopped;
     expect(phone.savedNames, isEmpty);

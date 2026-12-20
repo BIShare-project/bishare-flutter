@@ -13,12 +13,14 @@ import 'package:shelf_router/shelf_router.dart';
 import '../../../core/constants/cloud.dart' show ShareCodes;
 import '../../../core/constants/protocol.dart';
 import '../../../core/identity/device_identity.dart';
+import '../../../core/io/preserve_mtime.dart';
 import '../../../core/telemetry/telemetry_service.dart';
 import '../../../core/network/local_ip.dart';
 import '../../../core/server/transfer_server.dart';
 import '../../../core/server/transfer_types.dart';
 import '../../history/data/history_repository.dart';
 import '../domain/room_models.dart';
+import 'room_activity.dart';
 import 'room_service.dart'
     show
         RoomEvent,
@@ -49,15 +51,18 @@ class LocalRoomService {
     this._server,
     this._history,
     this._telemetry, {
+    RoomActivity? activity,
     int port = BISharePort.room,
     Duration pollInterval = const Duration(seconds: 5),
-  }) : _port = port,
+  }) : _activity = activity ?? RoomActivity(),
+       _port = port,
        _pollInterval = pollInterval;
 
   final DeviceIdentity _identity;
   final TransferServer _server;
   final HistoryRepository _history;
   final TelemetryService _telemetry;
+  final RoomActivity _activity;
 
   /// Our own room server's port. A peer's port comes from its advertisement
   /// or its join, never from here.
@@ -341,7 +346,8 @@ class LocalRoomService {
         'http://${host.host}:${host.port}${BIShareApi.roomJoin}'
         '?alias=${Uri.encodeComponent(_identity.alias)}'
         '&fingerprint=${_identity.fingerprint}'
-        '&host=$myIp&port=$_port&deviceType=${_identity.deviceType}',
+        '&host=$myIp&port=$_port&deviceType=${_identity.deviceType}'
+        '&code=$_code',
       ),
       options: dio.Options(responseType: dio.ResponseType.plain),
     );
@@ -422,6 +428,12 @@ class LocalRoomService {
     if (fingerprint == null || alias == null || host == null) {
       return Response(400, body: '{"error":"missing params"}');
     }
+    // Apps up to 2.9.5 do not send the code they joined with; let them in
+    // until they are few enough to require it.
+    final code = q['code'];
+    if (code != null && code != _code) {
+      return Response.forbidden('{"error":"wrong code"}');
+    }
     final member = RoomMember(
       fingerprint: fingerprint,
       alias: alias,
@@ -488,11 +500,24 @@ class LocalRoomService {
       return Response.notFound('{"error":"file not found"}');
     }
     final file = File(path);
+    final size = file.lengthSync();
+    final mtimeMs = mtimeOf(file);
     return Response.ok(
-      file.openRead(),
+      _activity.counted(
+        file.openRead(),
+        RoomTransfer(
+          fileId: id!,
+          name: _files.where((f) => f.id == id).firstOrNull?.fileName ?? '',
+          alias: '',
+          sending: true,
+          done: 0,
+          total: size,
+        ),
+      ),
       headers: {
         'content-type': 'application/octet-stream',
-        'content-length': '${file.lengthSync()}',
+        'content-length': '$size',
+        if (mtimeMs != null) 'x-file-mtime': '$mtimeMs',
       },
     );
   }
@@ -588,10 +613,13 @@ class LocalRoomService {
       throw const _LocalRoomException('That device is no longer reachable.');
     }
     final target = await _uniquePath(file.fileName);
-    await _dio.downloadUri(
-      Uri.parse('http://${ep.host}:${ep.port}${BIShareApi.roomDownload}?fileId=${file.id}'),
-      target.path,
-    );
+    try {
+      await _fetch(file, ep, target);
+    } on Object {
+      // _uniquePath reserved the name; don't leave an empty file behind.
+      if (target.existsSync()) target.deleteSync();
+      rethrow;
+    }
     try {
       await _history.recordReceived(
         ReceivedFile(
@@ -610,6 +638,34 @@ class LocalRoomService {
     return target;
   }
 
+  Future<void> _fetch(
+    RoomFile file,
+    ({String host, int port}) from,
+    File target,
+  ) => _activity.during(
+    RoomTransfer(
+      fileId: file.id,
+      name: file.fileName,
+      alias: file.ownerAlias,
+      sending: false,
+      done: 0,
+      total: file.size,
+    ),
+    (onProgress) async {
+      final res = await _dio.downloadUri(
+        Uri.parse(
+          'http://${from.host}:${from.port}${BIShareApi.roomDownload}?fileId=${file.id}',
+        ),
+        target.path,
+        onReceiveProgress: onProgress,
+      );
+      await applyReceivedMtime(
+        target,
+        int.tryParse(res.headers.value('x-file-mtime') ?? ''),
+      );
+    },
+  );
+
   /// Same as [downloadFile] but to a temp path (for previewing).
   Future<File> downloadToTemp(RoomFile file) async {
     final ep = _endpoints[file.ownerFingerprint];
@@ -620,10 +676,7 @@ class LocalRoomService {
     final target = File(
       '${Directory.systemTemp.path}${Platform.pathSeparator}bishare-room-${DateTime.now().microsecondsSinceEpoch}-$safe',
     );
-    await _dio.downloadUri(
-      Uri.parse('http://${ep.host}:${ep.port}${BIShareApi.roomDownload}?fileId=${file.id}'),
-      target.path,
-    );
+    await _fetch(file, ep, target);
     return target;
   }
 

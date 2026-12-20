@@ -20,6 +20,7 @@ import '../../../core/storage/saved_room_tables.dart';
 import '../../discovery/domain/discovered_device.dart';
 import '../domain/room_models.dart';
 import '../domain/saved_room.dart';
+import 'room_activity.dart';
 import 'room_e2e.dart';
 import 'saved_room_crypto.dart';
 import 'saved_room_transfers.dart';
@@ -48,6 +49,7 @@ class SavedRoomService {
     required Future<void> Function(ReceivedFile file) onReceived,
     bool Function()? addSender,
     FileAccess access = const FileAccess(),
+    RoomActivity? activity,
     Duration retryAfter = const Duration(seconds: 1),
     int port = BISharePort.main,
     Duration every = const Duration(seconds: 15),
@@ -73,6 +75,7 @@ class SavedRoomService {
       addSender: addSender ?? () => false,
       nextNumber: _next,
       retryAfter: retryAfter,
+      activity: activity ?? RoomActivity(),
       now: now,
     );
   }

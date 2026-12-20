@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bishare/features/room/data/local_room_service.dart';
+import 'package:bishare/features/room/data/room_activity.dart';
 import 'package:bishare/features/room/data/room_service.dart';
 import 'package:bishare/features/room/data/webrtc_room_service.dart';
 import 'package:bishare/features/room/domain/room_models.dart';
@@ -35,7 +36,7 @@ void main() {
     );
     when(() => local.events).thenAnswer((_) => const Stream.empty());
     when(() => webrtc.events).thenAnswer((_) => const Stream.empty());
-    cubit = RoomCubit(service, local, webrtc);
+    cubit = RoomCubit(service, local, webrtc, RoomActivity());
     await cubit.createRoom();
   });
 

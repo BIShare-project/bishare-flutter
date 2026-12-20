@@ -7,6 +7,7 @@ import 'package:bishare/core/io/file_access.dart';
 import 'package:bishare/core/server/transfer_types.dart';
 import 'package:bishare/core/storage/app_database.dart';
 import 'package:bishare/features/discovery/domain/discovered_device.dart';
+import 'package:bishare/features/room/data/room_activity.dart';
 import 'package:bishare/features/room/data/saved_room_keys.dart';
 import 'package:bishare/features/room/data/saved_room_service.dart';
 import 'package:bishare/features/room/domain/saved_room.dart';
@@ -78,6 +79,8 @@ class RoomDevice {
 
   /// Files this device received, as its Inbox would list them.
   final received = <ReceivedFile>[];
+
+  final activity = RoomActivity();
 
   /// Cuts the next file this device sends after so many bytes, once.
   int? cutAfter;
@@ -153,6 +156,7 @@ class RoomDevice {
       isTemporary: (path) => path.startsWith(temp.path),
       saveDirectory: () => saved,
       onReceived: (f) async => received.add(f),
+      activity: activity,
       access: sandboxed ? _SandboxAccess(this) : const _PlainAccess(),
       port: port,
       retryAfter: const Duration(milliseconds: 20),
