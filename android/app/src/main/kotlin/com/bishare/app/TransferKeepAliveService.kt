@@ -72,12 +72,11 @@ class TransferKeepAliveService : Service() {
         }
         if (wifiLock == null) {
             val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            // Not FULL_LOW_LATENCY: that one works only with the screen on and
+            // the app in front, and may lower throughput. Android 14 and later
+            // put it in place of this one by themselves.
             @Suppress("DEPRECATION")
-            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
-            } else {
-                WifiManager.WIFI_MODE_FULL_HIGH_PERF
-            }
+            val mode = WifiManager.WIFI_MODE_FULL_HIGH_PERF
             wifiLock = wm.createWifiLock(mode, "BIShare:transfer").apply {
                 setReferenceCounted(false)
                 acquire()
