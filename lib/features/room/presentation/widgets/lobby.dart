@@ -146,7 +146,14 @@ class _LobbyState extends State<Lobby> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              AppCodeBoxes(controller: _code, length: 4, onComplete: _join),
+              AppCodeBoxes(
+                controller: _code,
+                length: 4,
+                onComplete: _join,
+                // The page of the room just joined opens over the lobby: no
+                // keyboard there.
+                autofocus: widget.state.joined == null,
+              ),
               const SizedBox(height: 12),
               ListenableBuilder(
                 listenable: _code,

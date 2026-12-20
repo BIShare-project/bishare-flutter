@@ -295,6 +295,8 @@ void main() {
       await settle(tester);
       expect(find.byType(SavedRoomPage), findsOneWidget);
       expect(quick.state.status, RoomStatus.lobby);
+      // The lobby below must not bring the keyboard up over the room.
+      expect(tester.testTextInput.isVisible, isFalse);
     });
 
     testWidgets('can be given up', (tester) async {
