@@ -130,6 +130,12 @@ class BIShareApi {
   /// A sealed message between two members.
   static const String savedRoomMessage = '$savedRoom/message';
 
+  /// A member fetches a file another one shares; see SavedRoomTransfers.
+  static const String savedRoomFile = '$savedRoom/file';
+
+  /// Answer header: the sender's part of the key of one download.
+  static const String savedRoomSaltHeader = 'x-bishare-salt';
+
   /// A device asks to be let into a saved room; see SavedRoomPairing.
   static const String savedRoomJoin = '$savedRoom/join';
 

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:bishare/core/identity/device_identity.dart';
+import 'package:bishare/core/server/transfer_types.dart';
 import 'package:bishare/core/storage/app_database.dart';
 import 'package:bishare/features/discovery/domain/discovered_device.dart';
 import 'package:bishare/features/room/data/saved_room_keys.dart';
@@ -51,9 +52,43 @@ class RoomDevice {
   HttpServer? _http;
   int port = 0;
 
+  /// Files this device received, as its Inbox would list them.
+  final received = <ReceivedFile>[];
+
+  /// Cuts the next file this device sends after so many bytes, once.
+  int? cutAfter;
+
+  /// Sends only so many bytes of the next file, then nothing more until the
+  /// device goes to [sleep].
+  int? holdAfter;
+  Completer<void> _asleep = Completer();
+
+  /// Changes the bytes this device sends.
+  List<int> Function(List<int> bytes)? tamper;
+
+  /// Bytes of file answers sent so far, one entry per request.
+  final served = <int>[];
+
+  Directory get saved => Directory('${dir.path}/saved');
+  List<String> get savedNames => [
+    if (saved.existsSync())
+      for (final f in saved.listSync(recursive: true).whereType<File>())
+        f.uri.pathSegments.last,
+  ];
+
+  /// How much is kept of files that have not arrived whole yet.
+  List<int> get partSizes => [
+    if (saved.existsSync())
+      for (final f in saved.listSync().whereType<File>())
+        if (f.path.endsWith('.part')) f.lengthSync(),
+  ];
+
   Directory get temp => Directory('${dir.path}/tmp');
 
-  static Future<RoomDevice> start(String name, DateTime Function() clock) async {
+  static Future<RoomDevice> start(
+    String name,
+    DateTime Function() clock,
+  ) async {
     // Each device has a database of its own, in memory.
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     final d = RoomDevice(name, clock)
@@ -74,6 +109,7 @@ class RoomDevice {
   Future<void> answerBeforeStart() async {
     final http = await HttpServer.bind('127.0.0.1', port);
     port = http.port;
+    _asleep = Completer();
     _http = http;
     rooms = SavedRoomService(
       identity: identity,
@@ -82,11 +118,38 @@ class RoomDevice {
       devices: _devices.stream,
       copies: Directory('${dir.path}/rooms'),
       isTemporary: (path) => path.startsWith(temp.path),
+      saveDirectory: () => saved,
+      onReceived: (f) async => received.add(f),
       port: port,
+      retryAfter: const Duration(milliseconds: 20),
       every: const Duration(seconds: 30), // tests call tick() themselves
       now: _clock,
     );
-    shelf_io.serveRequests(http, rooms.handle);
+    shelf_io.serveRequests(http, (request) async {
+      final res = await rooms.handle(request);
+      return request.url.path.endsWith('/file') && res.statusCode == 200
+          ? res.change(body: _sent(res.read()))
+          : res;
+    });
+  }
+
+  Stream<List<int>> _sent(Stream<List<int>> body) async* {
+    final at = served.length;
+    served.add(0);
+    final cut = cutAfter;
+    final hold = holdAfter;
+    cutAfter = holdAfter = null;
+    await for (final part in body) {
+      if (cut != null && served[at] + part.length > cut) {
+        throw const SocketException('cut on purpose');
+      }
+      if (hold != null && served[at] + part.length > hold) {
+        await _asleep.future;
+        return;
+      }
+      served[at] += part.length;
+      yield tamper?.call(part) ?? part;
+    }
   }
 
   /// The app is gone: nothing answers at its address.
@@ -94,6 +157,7 @@ class RoomDevice {
     await rooms.stop();
     await _http?.close(force: true);
     _http = null;
+    if (!_asleep.isCompleted) _asleep.complete();
   }
 
   Future<void> dispose() async {

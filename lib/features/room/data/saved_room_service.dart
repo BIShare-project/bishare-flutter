@@ -12,6 +12,7 @@ import 'package:shelf/shelf.dart';
 import '../../../core/constants/protocol.dart';
 import '../../../core/identity/device_identity.dart';
 import '../../../core/server/remote_address.dart';
+import '../../../core/server/transfer_types.dart';
 import '../../../core/storage/app_database.dart';
 import '../../../core/storage/saved_room_tables.dart';
 import '../../discovery/domain/discovered_device.dart';
@@ -19,6 +20,7 @@ import '../domain/room_models.dart';
 import '../domain/saved_room.dart';
 import 'room_e2e.dart';
 import 'saved_room_crypto.dart';
+import 'saved_room_transfers.dart';
 import 'saved_room_keys.dart';
 import 'saved_room_pairing.dart';
 
@@ -40,6 +42,10 @@ class SavedRoomService {
     required Stream<List<DiscoveredDevice>> devices,
     required Directory copies,
     required bool Function(String path) isTemporary,
+    required Directory Function() saveDirectory,
+    required Future<void> Function(ReceivedFile file) onReceived,
+    bool Function()? addSender,
+    Duration retryAfter = const Duration(seconds: 1),
     int port = BISharePort.main,
     Duration every = const Duration(seconds: 15),
     DateTime Function() now = DateTime.now,
@@ -51,7 +57,19 @@ class SavedRoomService {
        _isTemporary = isTemporary,
        _port = port,
        _every = every,
-       _now = now;
+       _now = now {
+    transfers = SavedRoomTransfers(
+      identity: identity,
+      keysOf: (tag) => _rooms[tag]?.keys,
+      fileOf: (tag, id) => _rooms[tag]?.files[id],
+      addressOf: _addressOf,
+      saveDirectory: saveDirectory,
+      onReceived: onReceived,
+      addSender: addSender ?? () => false,
+      nextNumber: _next,
+      retryAfter: retryAfter,
+    );
+  }
 
   final DeviceIdentity _identity;
   final SavedRoomDao _dao;
@@ -106,6 +124,9 @@ class SavedRoomService {
     join: (key, name, via) => add(key, name: name, via: via),
   );
 
+  /// Fetching what others share, and sending what we share.
+  late final SavedRoomTransfers transfers;
+
   List<SavedRoomView> get rooms => _shown;
   Stream<List<SavedRoomView>> get changes => _changes.stream;
 
@@ -144,6 +165,7 @@ class SavedRoomService {
   Future<void> stop() async {
     _ready = false;
     pairing.dispose();
+    transfers.dispose();
     _timer?.cancel();
     _expiry?.cancel();
     await _sub?.cancel();
@@ -424,9 +446,7 @@ class SavedRoomService {
 
   bool _isPresent(_Member m) {
     final seen = m.seen;
-    return seen != null &&
-        !m.row.gone &&
-        _now().difference(seen) < _presentFor;
+    return seen != null && !m.row.gone && _now().difference(seen) < _presentFor;
   }
 
   void _spread(_Room room) {
@@ -527,8 +547,16 @@ class SavedRoomService {
     _show();
   }
 
-  int _next() =>
-      _counter = max(_counter + 1, _now().millisecondsSinceEpoch);
+  ({String host, int port, String alias})? _addressOf(String tag, String fp) {
+    final m = _rooms[tag]?.members[fp];
+    final host = m?.host;
+    final port = m?.port;
+    return m == null || host == null || port == null
+        ? null
+        : (host: host, port: port, alias: m.row.alias);
+  }
+
+  int _next() => _counter = max(_counter + 1, _now().millisecondsSinceEpoch);
 
   /// Everything about the room but the files.
   Map<String, Object?> _about(_Room room) => {
@@ -584,6 +612,7 @@ class SavedRoomService {
     }
     final sealed = await _read(request);
     final body = sealed == null ? null : await room.keys.openRequest(sealed);
+    if (!_ready) return Response(503); // stopped while we read
     final from = body?['from'];
     final rid = body?['rid'];
     if (body == null ||
@@ -594,6 +623,7 @@ class SavedRoomService {
         rid is! String) {
       return Response.forbidden(null);
     }
+    if (request.url.path.endsWith('/file')) return transfers.serve(tag!, body);
     // A recording of an earlier message carries an earlier number.
     final n = _int(body['n']);
     if (n <= (room.lastFrom[from] ?? 0)) return Response(409);
@@ -825,19 +855,20 @@ class SavedRoomService {
   }
 
   SavedRoomView _view(_Room room) {
-    final members = [
-      for (final m in room.members.values)
-        if (!m.row.gone)
-          SavedRoomDevice(
-            fingerprint: m.row.fingerprint,
-            alias: m.row.alias,
-            deviceType: m.row.deviceType,
-            present: _isPresent(m),
-          ),
-    ]..sort((a, b) {
-      if (a.present != b.present) return a.present ? -1 : 1;
-      return a.alias.toLowerCase().compareTo(b.alias.toLowerCase());
-    });
+    final members =
+        [
+          for (final m in room.members.values)
+            if (!m.row.gone)
+              SavedRoomDevice(
+                fingerprint: m.row.fingerprint,
+                alias: m.row.alias,
+                deviceType: m.row.deviceType,
+                present: _isPresent(m),
+              ),
+        ]..sort((a, b) {
+          if (a.present != b.present) return a.present ? -1 : 1;
+          return a.alias.toLowerCase().compareTo(b.alias.toLowerCase());
+        });
     final here = {
       for (final m in members)
         if (m.present) m.fingerprint,
