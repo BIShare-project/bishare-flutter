@@ -545,7 +545,8 @@
     "allow": "Erlauben",
     "deny": "Nicht erlauben",
     "asking_title": "Warten auf {device}",
-    "asking_body": "Tippe auf {device} auf „Erlauben“, wenn dort dieselbe Zahl steht."
+    "asking_body": "Tippe auf {device} auf „Erlauben“, wenn dort dieselbe Zahl steht.",
+    "add_devices_joined": "{device} ist beigetreten"
   },
   "settings": {
     "about": "Über",

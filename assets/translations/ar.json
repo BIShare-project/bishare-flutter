@@ -557,7 +557,8 @@
     "allow": "سماح",
     "deny": "عدم السماح",
     "asking_title": "بانتظار {device}",
-    "asking_body": "اضغط على «سماح» على {device} إذا كان يعرض الرقم نفسه."
+    "asking_body": "اضغط على «سماح» على {device} إذا كان يعرض الرقم نفسه.",
+    "add_devices_joined": "انضم {device}"
   },
   "settings": {
     "about": "حول",

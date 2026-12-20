@@ -232,13 +232,28 @@ Future<void> showRenameRoom(BuildContext context, SavedRoomView room) async {
 /// asking. The code works only while this is open.
 Future<void> showAddDevices(BuildContext context, String tag) async {
   final cubit = context.read<SavedRoomsCubit>();
+  final before = {
+    for (final m in cubit.byTag(tag)?.members ?? const <SavedRoomDevice>[])
+      m.fingerprint,
+  };
   final code = cubit.openForJoining(tag);
   try {
     await showAppSheet<void>(
       context,
       title: 'room.add_devices'.tr(),
       subtitle: 'room.add_devices_body'.tr(),
-      builder: (_) => AddDevices(code: code, requests: cubit.requests),
+      builder: (_) => BlocBuilder<SavedRoomsCubit, List<SavedRoomView>>(
+        bloc: cubit,
+        builder: (_, _) => AddDevices(
+          code: code,
+          requests: cubit.requests,
+          joined: [
+            for (final m
+                in cubit.byTag(tag)?.members ?? const <SavedRoomDevice>[])
+              if (!before.contains(m.fingerprint)) m.alias,
+          ],
+        ),
+      ),
     );
   } finally {
     cubit.closeForJoining();
@@ -246,10 +261,18 @@ Future<void> showAddDevices(BuildContext context, String tag) async {
 }
 
 class AddDevices extends StatelessWidget {
-  const AddDevices({super.key, required this.code, required this.requests});
+  const AddDevices({
+    super.key,
+    required this.code,
+    required this.requests,
+    this.joined = const [],
+  });
 
   final String code;
   final ValueListenable<List<JoinRequest>> requests;
+
+  /// The names of those who came in since this was opened.
+  final List<String> joined;
 
   @override
   Widget build(BuildContext context) {
@@ -271,6 +294,25 @@ class AddDevices extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 14),
+        for (final alias in joined)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AppSvgIcon(AppIcons.check, size: 18, color: t.ok),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    'room.add_devices_joined'.tr(namedArgs: {'device': alias}),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppType.row.copyWith(color: t.text),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ValueListenableBuilder(
           valueListenable: requests,
           builder: (context, asking, _) => asking.isEmpty

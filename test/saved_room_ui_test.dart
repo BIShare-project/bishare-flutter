@@ -453,11 +453,37 @@ void main() {
       expect(find.textContaining('482'), findsOneWidget);
       await tapText(tester, 'Allow');
       expect(allowed, 1);
+      // It is in: say so, and wait for the next one.
+      requests.value = const [];
+      changes.add([
+        _home(
+          members: const [
+            _laptop,
+            _tablet,
+            SavedRoomDevice(
+              fingerprint: 'pix',
+              alias: 'Pixel',
+              deviceType: 'android',
+              present: true,
+            ),
+          ],
+        ),
+      ]);
+      await settle(tester);
+      expect(find.text('Pixel joined'), findsOneWidget);
+      expect(find.text('Laptop joined'), findsNothing);
+      expect(find.text('Waiting for a device…'), findsOneWidget);
       // The code works only while the sheet is open.
       verifyNever(pairing.close);
       await tester.tapAt(const Offset(195, 40));
       await settle(tester);
       verify(pairing.close).called(1);
+    });
+
+    testWidgets('the word under the plus opens the sheet too', (tester) async {
+      await pump(tester, [_home()], at: '/room/home');
+      await tapText(tester, 'Add');
+      expect(find.text('KMPR'), findsOneWidget);
     });
 
     testWidgets('a hidden device can be found only while adding devices', (

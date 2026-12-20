@@ -545,7 +545,8 @@
     "allow": "Autoriser",
     "deny": "Refuser",
     "asking_title": "En attente de {device}",
-    "asking_body": "Touchez Autoriser sur {device} s’il affiche le même numéro."
+    "asking_body": "Touchez Autoriser sur {device} s’il affiche le même numéro.",
+    "add_devices_joined": "{device} a rejoint le salon"
   },
   "settings": {
     "about": "À propos",

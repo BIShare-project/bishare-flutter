@@ -448,33 +448,45 @@ class RoomPeople extends StatelessWidget {
     required Color glyph,
     required Color fill,
     VoidCallback? onTap,
-  }) => SizedBox(
-    width: 64,
-    child: Column(
-      children: [
-        Material(
-          color: fill,
-          shape: const CircleBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: SizedBox.square(
-              dimension: 48,
-              child: Center(child: AppSvgIcon(icon, size: 21, color: glyph)),
+  }) {
+    final item = SizedBox(
+      width: 64,
+      child: Column(
+        children: [
+          Material(
+            color: fill,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: SizedBox.square(
+                dimension: 48,
+                child: Center(child: AppSvgIcon(icon, size: 21, color: glyph)),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center,
-          style: AppType.small.copyWith(color: context.tokens.text),
-        ),
-      ],
-    ),
-  );
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: AppType.small.copyWith(color: context.tokens.text),
+          ),
+        ],
+      ),
+    );
+    if (onTap == null) return item;
+    // The word under the circle is part of the button.
+    return MergeSemantics(
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: onTap,
+        child: item,
+      ),
+    );
+  }
 }
 
 /// Adding photos, or any files.

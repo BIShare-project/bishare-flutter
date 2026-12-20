@@ -545,7 +545,8 @@
     "allow": "Permitir",
     "deny": "No permitir",
     "asking_title": "Esperando a {device}",
-    "asking_body": "Toca Permitir en {device} si muestra el mismo número."
+    "asking_body": "Toca Permitir en {device} si muestra el mismo número.",
+    "add_devices_joined": "{device} se ha unido"
   },
   "settings": {
     "about": "Acerca de",

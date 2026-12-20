@@ -545,7 +545,8 @@
     "allow": "Allow",
     "deny": "Don’t allow",
     "asking_title": "Waiting for {device}",
-    "asking_body": "Tap Allow on {device} if it shows the same number."
+    "asking_body": "Tap Allow on {device} if it shows the same number.",
+    "add_devices_joined": "{device} joined"
   },
   "settings": {
     "about": "About",

@@ -545,7 +545,8 @@
     "allow": "Izinkan",
     "deny": "Jangan izinkan",
     "asking_title": "Menunggu {device}",
-    "asking_body": "Ketuk Izinkan di {device} jika angkanya sama."
+    "asking_body": "Ketuk Izinkan di {device} jika angkanya sama.",
+    "add_devices_joined": "{device} sudah bergabung"
   },
   "settings": {
     "about": "Tentang",

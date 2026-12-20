@@ -545,7 +545,8 @@
     "allow": "허용",
     "deny": "허용 안 함",
     "asking_title": "{device} 기다리는 중",
-    "asking_body": "같은 번호가 표시되면 {device}에서 허용을 탭하세요."
+    "asking_body": "같은 번호가 표시되면 {device}에서 허용을 탭하세요.",
+    "add_devices_joined": "{device}이(가) 참여함"
   },
   "settings": {
     "about": "정보",

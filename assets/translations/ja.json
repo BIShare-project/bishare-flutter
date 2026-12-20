@@ -545,7 +545,8 @@
     "allow": "許可",
     "deny": "許可しない",
     "asking_title": "{device} を待っています",
-    "asking_body": "同じ番号が表示されていたら、{device} で「許可」をタップしてください。"
+    "asking_body": "同じ番号が表示されていたら、{device} で「許可」をタップしてください。",
+    "add_devices_joined": "{device} が参加しました"
   },
   "settings": {
     "about": "情報",

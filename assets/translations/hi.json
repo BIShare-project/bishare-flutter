@@ -545,7 +545,8 @@
     "allow": "अनुमति दें",
     "deny": "अनुमति न दें",
     "asking_title": "{device} का इंतज़ार है",
-    "asking_body": "अगर {device} पर यही नंबर दिखे, तो वहाँ “अनुमति दें” पर टैप करें।"
+    "asking_body": "अगर {device} पर यही नंबर दिखे, तो वहाँ “अनुमति दें” पर टैप करें।",
+    "add_devices_joined": "{device} जुड़ गया"
   },
   "settings": {
     "about": "परिचय",

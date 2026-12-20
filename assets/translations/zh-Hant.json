@@ -545,7 +545,8 @@
     "allow": "允許",
     "deny": "不允許",
     "asking_title": "正在等待 {device}",
-    "asking_body": "如果 {device} 顯示相同的數字，請在上面點按「允許」。"
+    "asking_body": "如果 {device} 顯示相同的數字，請在上面點按「允許」。",
+    "add_devices_joined": "{device} 已加入"
   },
   "settings": {
     "about": "關於",
