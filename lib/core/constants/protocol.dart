@@ -130,6 +130,9 @@ class BIShareApi {
   /// A sealed message between two members.
   static const String savedRoomMessage = '$savedRoom/message';
 
+  /// A device asks to be let into a saved room; see SavedRoomPairing.
+  static const String savedRoomJoin = '$savedRoom/join';
+
   /// Names the room of a saved-room request (`SavedRoomKeys.tag`).
   static const String savedRoomHeader = 'x-bishare-room';
 }

@@ -20,6 +20,7 @@ import '../domain/saved_room.dart';
 import 'room_e2e.dart';
 import 'saved_room_crypto.dart';
 import 'saved_room_keys.dart';
+import 'saved_room_pairing.dart';
 
 /// The rooms the user keeps (Home, Office) and what keeps them in step.
 ///
@@ -96,6 +97,15 @@ class SavedRoomService {
   /// lie, and the others would take this device out of the room.
   bool _ready = false;
 
+  /// Letting other devices in, and asking to be let in.
+  late final SavedRoomPairing pairing = SavedRoomPairing(
+    identity: _identity,
+    nearby: () => _inSight.values,
+    keysOf: (tag) => _rooms[tag]?.keys,
+    nameOf: (tag) => _rooms[tag]?.row.name ?? '',
+    join: (key, name, via) => add(key, name: name, via: via),
+  );
+
   List<SavedRoomView> get rooms => _shown;
   Stream<List<SavedRoomView>> get changes => _changes.stream;
 
@@ -133,6 +143,7 @@ class SavedRoomService {
 
   Future<void> stop() async {
     _ready = false;
+    pairing.dispose();
     _timer?.cancel();
     _expiry?.cancel();
     await _sub?.cancel();
@@ -215,9 +226,6 @@ class SavedRoomService {
     }
     return _shown.firstWhere((r) => r.tag == keys.tag);
   }
-
-  /// The key of a room, for handing it to a device that joins.
-  SavedRoomKeys? keysOf(String tag) => _rooms[tag]?.keys;
 
   Future<void> rename(String tag, String name) => _change(
     tag,
@@ -564,6 +572,7 @@ class SavedRoomService {
 
   /// Answers `/api/v1/saved-room/…`.
   Future<Response> handle(Request request) async {
+    if (request.url.path.endsWith('/join')) return pairing.handle(request);
     final tag = request.headers[BIShareApi.savedRoomHeader];
     if (!_ready || _locked.contains(tag)) return Response(503);
     final room = _rooms[tag];
