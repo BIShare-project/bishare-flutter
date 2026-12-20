@@ -3,6 +3,36 @@
 All notable changes to BIShare are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.10.0] — 2026-12-20
+
+### Added
+- **Saved rooms.** Make a room for home, the office or a team and it stays
+  until you delete it. Its devices connect to each other by themselves when
+  they have BIShare open on the same Wi-Fi, with no code to type again and no
+  device that has to be the host.
+- **Adding a device is safe.** A new device joins with a code that works only
+  while "Add devices" is open, both screens show the same number, and someone
+  already in the room has to allow it. Messages and files in a saved room are
+  end-to-end encrypted.
+- **Rooms that delete themselves.** A saved room can have an end time, for a
+  meeting or an event. It then disappears from every device in it; files
+  already saved stay.
+- **Progress in rooms.** Downloads show how far they are and can be stopped.
+  In a saved room, a download that was cut off continues where it was.
+
+### Changed
+- **Android 10 to 13: transfers hold Wi-Fi at full speed.** The lock used
+  before was one Android ignores while the screen is off.
+- **Rooms keep the app awake while files move**, like other transfers do.
+- **Files downloaded in a room keep their original date.**
+
+### Fixed
+- **Rooms disappeared when the app went quiet.** A local room now survives the
+  phone or computer going to sleep and reconnects when the app is back; a
+  cloud room no longer closes because the host lost its connection.
+- **Mac: local rooms were never found directly on the Wi-Fi**, so they used a
+  slower path and did not list files shared before joining.
+
 ## [2.9.5] — 2026-12-07
 
 ### Added
