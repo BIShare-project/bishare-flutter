@@ -97,6 +97,13 @@ class TransferServer {
   Future<List<int>?> Function(String senderPub, List<int> body)? onSyncFrame;
   Future<String?> Function(String pairId, String senderPublicKey)? syncRootFor;
 
+  /// Answers everything under [BIShareApi.savedRoom], set by the saved rooms
+  /// once they run. The server only carries it: keys and members are theirs.
+  Future<Response> Function(Request request)? onSavedRoom;
+
+  Future<Response> _handleSavedRoom(Request request) async =>
+      await onSavedRoom?.call(request) ?? Response(503);
+
   /// Chunked resumable browser uploads (`.part` staging in the save dir).
   late final BrowserUploadStore _uploads = BrowserUploadStore(() => _saveDir);
 
@@ -310,6 +317,9 @@ class TransferServer {
       ..get(BIShareApi.instant, _handleInstant)
       ..get(BIShareApi.clipboard, _handleClipboardPull)
       ..post(BIShareApi.sync, _handleSync)
+      ..post(BIShareApi.savedRoomMessage, _handleSavedRoom)
+      ..post(BIShareApi.savedRoomFile, _handleSavedRoom)
+      ..post(BIShareApi.savedRoomJoin, _handleSavedRoom)
       // Web-Share browser UI + endpoints.
       ..get('/', _handleBrowserPage)
       ..post(BIShareApi.verifyPin, _handleVerifyPin)
@@ -331,18 +341,9 @@ class TransferServer {
         _guardPin(_handleBrowserUploadStatus),
       );
 
-    final handler = const Pipeline()
-        .addMiddleware(_logRequests())
-        .addHandler(router.call);
-
-    // Dual-stack bind so both IPv4 and IPv6 peers can reach us.
-    _server = await HttpServer.bind(
-      InternetAddress.anyIPv6,
-      BISharePort.main,
-      v6Only: false,
-      shared: true,
+    _server = await _listen(
+      const Pipeline().addMiddleware(_logRequests()).addHandler(router.call),
     );
-    shelf_io.serveRequests(_server!, handler);
     _startQuic();
     // Failsafe reaper: clears sessions (and their progress cards) whose sender
     // vanished without a /cancel — see _reapIdleSessions.
@@ -359,6 +360,66 @@ class TransferServer {
       _uploads.sweepCompleted();
     });
   }
+
+  Handler? _handler;
+
+  Future<HttpServer> _listen(Handler handler) async {
+    _handler = handler;
+    // Dual-stack bind so both IPv4 and IPv6 peers can reach us.
+    final server = await HttpServer.bind(
+      InternetAddress.anyIPv6,
+      BISharePort.main,
+      v6Only: false,
+      shared: true,
+    );
+    shelf_io.serveRequests(server, handler);
+    return server;
+  }
+
+  /// Call when the app comes back to the foreground: iOS may have closed the
+  /// port of an app it had put to sleep, and nothing tells us. Sessions and
+  /// connections still open go on.
+  Future<void> revive() async {
+    final old = _server;
+    final handler = _handler;
+    if (old == null || handler == null || await _answers()) return;
+    if (_server != old) return; // turned off or on again meanwhile
+    debugPrint('[Server] the port was taken away: listening again');
+    try {
+      await old.close();
+      final server = await _listen(handler);
+      if (_server == old) {
+        _server = server;
+      } else {
+        await server.close(force: true);
+      }
+    } on SocketException catch (e) {
+      debugPrint('[Server] not listening yet: $e'); // the next return retries
+    }
+  }
+
+  Future<bool> _answers() async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
+    try {
+      final request = await client.get(
+        '127.0.0.1',
+        BISharePort.main,
+        BIShareApi.info,
+      );
+      final response = await request.close().timeout(
+        const Duration(seconds: 3),
+      );
+      await response.drain<void>();
+      return true;
+    } on Object {
+      return false;
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  @visibleForTesting
+  HttpServer? get http => _server;
 
   Timer? _reaper;
   Timer? _uploadReaper;

@@ -11,6 +11,7 @@ import 'package:shelf/shelf.dart';
 
 import '../../../core/constants/protocol.dart';
 import '../../../core/identity/device_identity.dart';
+import '../../../core/io/move_file.dart';
 import '../../../core/server/remote_address.dart';
 import '../../../core/server/transfer_types.dart';
 import '../../../core/storage/app_database.dart';
@@ -68,6 +69,7 @@ class SavedRoomService {
       addSender: addSender ?? () => false,
       nextNumber: _next,
       retryAfter: retryAfter,
+      now: now,
     );
   }
 
@@ -133,6 +135,7 @@ class SavedRoomService {
   // ---- Lifecycle ----
 
   Future<void> start() async {
+    transfers.sweep();
     await _load();
     _ready = true;
     await _dropExpired();
@@ -294,6 +297,7 @@ class SavedRoomService {
   Future<void> _forget(_Room room) async {
     final tag = room.row.tag;
     _rooms.remove(tag);
+    transfers.drop(room.files.keys);
     await _dao.deleteRoom(tag);
     await _keys.delete(tag);
     final copies = Directory('${_copies.path}${Platform.pathSeparator}$tag');
@@ -347,7 +351,7 @@ class SavedRoomService {
       final sep = Platform.pathSeparator;
       final dir = Directory('${_copies.path}$sep$tag$sep$id');
       await dir.create(recursive: true);
-      file = await _move(file, '${dir.path}$sep$name');
+      file = await moveFile(file, '${dir.path}$sep$name');
     }
     final row = SavedRoomFile(
       room: tag,
@@ -364,18 +368,6 @@ class SavedRoomService {
     await _dao.putFile(row.toCompanion(false));
     room.files[id] = row;
     await _ownFilesChanged(room);
-  }
-
-  static Future<File> _move(File file, String to) async {
-    try {
-      return await file.rename(to);
-    } on FileSystemException {
-      // Another volume.
-      final copy = await file.copy(to);
-      await copy.setLastModified(await file.lastModified());
-      await file.delete();
-      return copy;
-    }
   }
 
   /// Takes one of our own files out of the room.
@@ -800,28 +792,41 @@ class SavedRoomService {
   Future<void> _takeFiles(_Room room, String owner, List<dynamic> said) async {
     final rows = [
       for (final j in said)
-        if (j is Map && j['id'] is String)
-          SavedRoomFile(
-            room: room.row.tag,
-            id: j['id'] as String,
-            owner: owner,
-            name: _text(j['name'], 'file'),
-            type: _text(j['type'], 'application/octet-stream'),
-            size: _int(j['size']),
-            sharedAt: _int(j['at']),
-            thumbnail: j['th'] is String ? j['th'] as String : null,
-            ownCopy: false,
-          ),
+        if (j is Map)
+          if (j['id'] case final String id when _fileId.hasMatch(id))
+            SavedRoomFile(
+              room: room.row.tag,
+              id: id,
+              owner: owner,
+              name: _text(j['name'], 'file'),
+              type: _text(j['type'], 'application/octet-stream'),
+              size: _int(j['size']),
+              sharedAt: _int(j['at']),
+              thumbnail: j['th'] is String ? j['th'] as String : null,
+              ownCopy: false,
+            ),
     ];
     // Nobody can speak for a file of another member.
     rows.removeWhere((f) => (room.files[f.id]?.owner ?? owner) != owner);
     await _dao.replaceFiles(room.row.tag, owner, [
       for (final f in rows) f.toCompanion(false),
     ]);
+    _filesNow(room, owner, {for (final f in rows) f.id: f});
+  }
+
+  /// [files] are all that [owner] shares now.
+  void _filesNow(_Room room, String owner, Map<String, SavedRoomFile> files) {
+    transfers.drop([
+      for (final f in room.files.values)
+        if (f.owner == owner && !files.containsKey(f.id)) f.id,
+    ]);
     room.files
       ..removeWhere((_, f) => f.owner == owner)
-      ..addAll({for (final f in rows) f.id: f});
+      ..addAll(files);
   }
+
+  /// An id becomes part of a path on this device.
+  static final _fileId = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
   /// [fingerprint] deleted the room: it and its files are no longer part of it.
   Future<void> _markGone(_Room room, String fingerprint, int at) async {
@@ -833,7 +838,7 @@ class SavedRoomService {
       ..holds = -1;
     await _dao.putMember(m.row.toCompanion(false));
     await _dao.replaceFiles(room.row.tag, fingerprint, const []);
-    room.files.removeWhere((_, f) => f.owner == fingerprint);
+    _filesNow(room, fingerprint, const {});
   }
 
   Future<void> _putRoom(_Room room, SavedRoom row) {

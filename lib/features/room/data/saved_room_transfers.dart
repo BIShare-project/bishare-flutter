@@ -10,8 +10,10 @@ import 'package:shelf/shelf.dart';
 import '../../../core/constants/protocol.dart';
 import '../../../core/crypto/sealed_frames.dart';
 import '../../../core/identity/device_identity.dart';
+import '../../../core/io/move_file.dart';
 import '../../../core/io/preserve_mtime.dart';
 import '../../../core/protocol/file_metadata.dart';
+import '../../../core/rust/rust_facade.dart';
 import '../../../core/server/receive_naming.dart';
 import '../../../core/server/transfer_types.dart';
 import '../../../core/storage/app_database.dart';
@@ -82,6 +84,7 @@ class SavedRoomTransfers {
     required bool Function() addSender,
     required int Function() nextNumber,
     Duration retryAfter = const Duration(seconds: 1),
+    DateTime Function() now = DateTime.now,
   }) : _identity = identity,
        _keysOf = keysOf,
        _fileOf = fileOf,
@@ -90,7 +93,8 @@ class SavedRoomTransfers {
        _onReceived = onReceived,
        _addSender = addSender,
        _nextNumber = nextNumber,
-       _retryAfter = retryAfter;
+       _retryAfter = retryAfter,
+       _now = now;
 
   final DeviceIdentity _identity;
   final SavedRoomKeys? Function(String tag) _keysOf;
@@ -105,6 +109,7 @@ class SavedRoomTransfers {
   final bool Function() _addSender;
   final int Function() _nextNumber;
   final Duration _retryAfter;
+  final DateTime Function() _now;
 
   /// Tries in a row that brought nothing before a download gives up.
   static const _maxIdleTries = 5;
@@ -227,6 +232,25 @@ class SavedRoomTransfers {
 
   /// Stops fetching [id] and drops what arrived of it.
   void stop(String id) => _downloads[id]?.token.cancel();
+
+  /// The files [ids] are no longer in their room: whatever arrives or arrived
+  /// of them goes.
+  void drop(Iterable<String> ids) {
+    for (final id in ids) {
+      stop(id);
+      if (!_downloads.containsKey(id)) {
+        _Part.find(_saveDirectory(), id)?.delete();
+      }
+    }
+  }
+
+  /// Deletes the starts of files nobody came back for in a week.
+  void sweep() {
+    final old = _now().subtract(const Duration(days: 7));
+    for (final part in _Part.all(_saveDirectory())) {
+      if (part.file.lastModifiedSync().isBefore(old)) part.delete();
+    }
+  }
 
   Future<File> _run(String tag, String id, _Download download) async {
     final shared = _fileOf(tag, id);
@@ -370,18 +394,27 @@ class SavedRoomTransfers {
   ) async {
     final alias = _addressOf(tag, shared.owner)?.alias ?? '';
     final into = download.into;
-    final target = ReceiveNaming.targetFile(
-      into ?? _saveDirectory(),
-      FileMetadata(
-        id: shared.id,
-        fileName: shared.name,
-        size: part.size,
-        fileType: shared.type,
-      ),
-      alias,
-      addSender: into == null && _addSender(),
-    );
-    final file = await part.file.rename(target.path);
+    final String target;
+    if (into == null) {
+      target = ReceiveNaming.targetFile(
+        _saveDirectory(),
+        FileMetadata(
+          id: shared.id,
+          fileName: shared.name,
+          size: part.size,
+          fileType: shared.type,
+        ),
+        alias,
+        addSender: _addSender(),
+      ).path;
+    } else {
+      // Its own name, in a folder of its own.
+      final sep = Platform.pathSeparator;
+      final dir = Directory('${into.path}${sep}room-${shared.id}');
+      await dir.create(recursive: true);
+      target = '${dir.path}$sep${Rust.sanitizeFilename(shared.name)}';
+    }
+    final file = await moveFile(part.file, target);
     await applyReceivedMtime(file, part.mtime);
     if (into == null) {
       try {
@@ -460,21 +493,20 @@ class _Part {
     }
   }
 
-  static _Part? find(Directory dir, String id) {
-    if (!dir.existsSync()) return null;
-    final prefix = '.room-$id-';
-    for (final e in dir.listSync().whereType<File>()) {
-      final name = e.uri.pathSegments.last;
-      if (!name.startsWith(prefix) || !name.endsWith('.part')) continue;
-      final numbers = name
-          .substring(prefix.length, name.length - '.part'.length)
-          .split('-');
-      final size = int.tryParse(numbers.first);
-      final mtime = int.tryParse(numbers.last);
-      if (numbers.length == 2 && size != null && mtime != null) {
-        return _Part._(e, id, size, mtime);
-      }
+  static _Part? find(Directory dir, String id) =>
+      all(dir).where((p) => p.id == id).firstOrNull;
+
+  static final _name = RegExp(r'^\.room-([A-Za-z0-9_-]+)-(\d+)-(\d+)\.part$');
+
+  static List<_Part> all(Directory dir) {
+    try {
+      return [
+        for (final e in dir.listSync().whereType<File>())
+          if (_name.firstMatch(e.uri.pathSegments.last) case final m?)
+            _Part._(e, m[1]!, int.parse(m[2]!), int.parse(m[3]!)),
+      ];
+    } on FileSystemException {
+      return const []; // no such folder yet
     }
-    return null;
   }
 }

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:bishare/core/constants/protocol.dart';
+import 'package:bishare/core/server/receive_folders.dart';
 import 'package:bishare/features/room/data/saved_room_crypto.dart';
 import 'package:bishare/features/room/data/saved_room_transfers.dart';
 import 'package:dio/dio.dart';
@@ -25,7 +26,7 @@ Matcher throwsProblem(SavedRoomFileProblem reason) => throwsA(
 void main() async {
   final rust = await initRustForTests();
   final skip = rust ? null : rustUnavailableReason;
-  final now = DateTime(2026, 12, 20, 9);
+  var now = DateTime(2026, 12, 20, 9);
   late RoomDevice phone;
   late RoomDevice laptop;
 
@@ -215,6 +216,95 @@ void main() async {
     expect(file.readAsBytesSync(), bytes);
     expect(file.path, startsWith(phone.temp.path));
     expect(phone.received, isEmpty);
+    expect(phone.savedNames, isEmpty);
+  }, skip: skip);
+
+  test('a preview stays out of the folder chosen for its type', () async {
+    final chosen = Directory('${phone.dir.path}/my videos');
+    ReceiveFolders.custom = {'Videos': chosen.path};
+    addTearDown(() => ReceiveFolders.custom = const {});
+    final id = await shared(_bytes(1000));
+    final file = await phone.rooms.transfers.download(
+      phone.room.tag,
+      id,
+      into: phone.temp,
+    );
+    expect(file.path, startsWith(phone.temp.path));
+    expect(chosen.existsSync(), isFalse);
+  }, skip: skip);
+
+  test('a name that points out of the folder stays inside it', () async {
+    final bytes = _bytes(1000);
+    final id = await shared(bytes);
+    await laptop.db.savedRoomDao.putFile(
+      (await laptop.db.savedRoomDao.load()).single.files.single
+          .copyWith(name: '../../up.mp4')
+          .toCompanion(false),
+    );
+    await laptop.sleep();
+    now = now.add(const Duration(seconds: 1));
+    await laptop.wake();
+    // Another file makes the list of the laptop newer.
+    await shared(_bytes(5), name: 'other.mp4');
+    expect(phone.fileNames, contains('../../up.mp4'));
+    final file = await fetch(id);
+    expect(file.readAsBytesSync(), bytes);
+    expect(file.path, startsWith(phone.saved.path));
+    expect(file.path, isNot(contains('..')));
+    final look = await phone.rooms.transfers.download(
+      phone.room.tag,
+      id,
+      into: phone.temp,
+    );
+    expect(
+      look.resolveSymbolicLinksSync(),
+      startsWith(phone.temp.resolveSymbolicLinksSync()),
+    );
+  }, skip: skip);
+
+  group('the start of a file that never finished goes', () {
+    setUp(() async {
+      await leavesHalfway(await shared(_bytes(6 * 1024 * 1024)));
+      expect(phone.partSizes, hasLength(1));
+    });
+
+    test('with the room', () async {
+      await phone.rooms.delete(phone.room.tag);
+      expect(phone.partSizes, isEmpty);
+    }, skip: skip);
+
+    test('when its owner takes it out of the room', () async {
+      now = now.add(const Duration(seconds: 1));
+      await laptop.wake();
+      await laptop.rooms.unshare(
+        laptop.room.tag,
+        laptop.room.files.single.file.id,
+      );
+      await eventually(() => phone.fileNames.isEmpty);
+      await eventually(() => phone.partSizes.isEmpty);
+    }, skip: skip);
+
+    test('after a week, when the app starts', () async {
+      final part = phone.saved.listSync().whereType<File>().single;
+      await phone.sleep();
+      await phone.wake();
+      expect(part.existsSync(), isTrue, reason: 'still new');
+      part.setLastModifiedSync(now.subtract(const Duration(days: 8)));
+      await phone.sleep();
+      await phone.wake();
+      expect(part.existsSync(), isFalse);
+    }, skip: skip);
+  });
+
+  test('deleting the room stops what is on its way', () async {
+    final id = await shared(_bytes(20 * 1024 * 1024));
+    final stopped = expectLater(
+      fetch(id),
+      throwsProblem(SavedRoomFileProblem.stopped),
+    );
+    await eventually(() => phone.rooms.transfers.active.value.isNotEmpty);
+    await phone.rooms.delete(phone.room.tag);
+    await stopped;
     expect(phone.savedNames, isEmpty);
   }, skip: skip);
 
