@@ -542,7 +542,7 @@ class _SendMediaTabState extends State<SendMediaTab>
                 }
                 await _check(ask: true);
                 // The all files page can be opened again any time, so on
-                // Android "Allow" stays and never turns into Settings.
+                // Android the button stays and never turns into Settings.
                 if (mounted &&
                     _access == SendMediaAccess.none &&
                     !Platform.isAndroid) {
