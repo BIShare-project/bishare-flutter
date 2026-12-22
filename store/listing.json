@@ -1,5 +1,5 @@
 {
-  "version": "2.10.0",
+  "version": "2.10.1",
   "copyright": "© 2026 Cakra Budiman",
   "urls": {
     "support": "https://bishare.app/contact",
@@ -251,7 +251,7 @@
     }
   },
   "msstore": {
-    "version": "2.10.0",
+    "version": "2.10.1",
     "whatsNew": {
       "en": "• Saved rooms: make one for home or the office. It stays until you delete it and connects by itself when its devices have BIShare open on the same Wi-Fi\n• New devices join with a code and a matching number. Files in saved rooms are end-to-end encrypted\n• Rooms for a meeting can delete themselves at a time you choose\n• Room downloads show their progress\n• Fixed: rooms could disappear while the app was idle",
       "id": "• Ruangan tersimpan: buat untuk rumah atau kantor. Tetap ada sampai Anda hapus, dan tersambung sendiri saat perangkatnya membuka BIShare di Wi-Fi yang sama\n• Perangkat baru bergabung dengan kode dan angka yang cocok. File di ruangan tersimpan terenkripsi end-to-end\n• Ruangan untuk rapat bisa terhapus otomatis pada waktu yang Anda pilih\n• Unduhan di ruangan menampilkan progresnya\n• Diperbaiki: ruangan bisa hilang saat aplikasi tidak dipakai",

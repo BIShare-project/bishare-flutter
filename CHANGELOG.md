@@ -3,6 +3,14 @@
 All notable changes to BIShare are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.10.1] — 2026-12-23
+
+### Changed
+- **Screens before a permission prompt say "Continue".** The photo grid in
+  Send and the photo card in Drive explain why BIShare reads the photo
+  library and go on with "Continue" instead of "Allow access", as App Review
+  guideline 5.1.1(iv) asks.
+
 ## [2.10.0] — 2026-12-20
 
 ### Added
