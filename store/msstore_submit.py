@@ -10,14 +10,20 @@ app added to Partner Center with the Manager role) and MSSTORE_PRODUCT_ID.
 What it does: a new submission (a copy of the last published one), the old
 packages out and <store.msix> in, the release notes of every listing from
 listing.json `msstore.whatsNew` (Windows has its own text: the phone notes name
-things a PC does not have), then the commit; it waits for the Store to accept the package. With --dry-run it
-only reads: it prints what it would send. --no-commit leaves the submission
-as a draft in Partner Center.
+things a PC does not have), the search terms of every listing from
+msstore_listing.py, then the commit; it waits for the Store to accept the
+package. With --dry-run it only reads: it prints what it would send.
+--no-commit leaves the submission as a draft in Partner Center.
+
+The search terms have to be sent each time: a new submission copies the last
+published one, so terms the Store has refused come back unless they are
+replaced here.
 
 A submission the Store is still working on (certification, publishing) cannot
 be replaced: the script stops and says so. A draft left in Partner Center is
 replaced. It also stops, before anything is written, when `msstore.version` is
-not this release or a Store language has no notes.
+not this release, a Store language has no notes or search terms, or a search
+term breaks a Store rule.
 """
 
 import io
@@ -31,6 +37,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+
+import msstore_listing
 
 HERE = pathlib.Path(__file__).resolve().parent
 API = "https://manage.devcenter.microsoft.com/v1.0/my/applications"
@@ -84,11 +92,11 @@ def notes_problem(listing: dict) -> str | None:
     return None
 
 
-def notes_for(listing_lang: str, notes: dict) -> str | None:
-    """The Windows notes of a Store listing language ("zh" is Traditional Chinese)."""
+def for_lang(listing_lang: str, by_lang: dict):
+    """The entry of a Store listing language ("zh" is Traditional Chinese), or None."""
     lang = listing_lang.lower()
     special = {"zh-hant": "zh", "zh-tw": "zh", "zh-hk": "zh", "zh-cn": "zh-hans"}
-    return notes.get(lang) or notes.get(special.get(lang) or lang.split("-")[0])
+    return by_lang.get(lang) or by_lang.get(special.get(lang) or lang.split("-")[0])
 
 
 def main() -> int:
@@ -106,15 +114,21 @@ def main() -> int:
         sys.exit(f"store/listing.json is for {listing['version']}, pubspec says {pub}: write this release's notes first")
     if problem := notes_problem(listing):
         sys.exit(problem)
+    if problem := msstore_listing.terms_problem():
+        sys.exit(f"msstore_listing.py {problem}")
     notes = listing["msstore"]["whatsNew"]
+    terms = {lang: d["terms"] for lang, d in msstore_listing.LISTINGS.items()}
 
     tok = token()
     app_id = env("MSSTORE_PRODUCT_ID")
     app = call(tok, "GET", app_id)
     published = call(tok, "GET", f"{app_id}/submissions/{app['lastPublishedApplicationSubmission']['id']}")
-    missing = [lang for lang in published.get("listings", {}) if not notes_for(lang, notes)]
+    missing = [lang for lang in published.get("listings", {}) if not for_lang(lang, notes)]
     if missing:
         sys.exit(f"no Windows release notes for {', '.join(missing)}: add them to listing.json msstore.whatsNew")
+    missing = [lang for lang in published.get("listings", {}) if not for_lang(lang, terms)]
+    if missing:
+        sys.exit(f"no search terms for {', '.join(missing)}: add them to msstore_listing.py")
     pending = app.get("pendingApplicationSubmission")
     if pending:
         status = call(tok, "GET", f"{app_id}/submissions/{pending['id']}/status").get("status")
@@ -131,8 +145,12 @@ def main() -> int:
     sub.setdefault("applicationPackages", []).append({"fileName": msix.name, "fileStatus": "PendingUpload"})
 
     for lang, l in sub.get("listings", {}).items():
-        l["baseListing"]["releaseNotes"] = notes_for(lang, notes)
-    print(f"release notes for {len(sub.get('listings', {}))} listings")
+        base = l["baseListing"]
+        base["releaseNotes"] = for_lang(lang, notes)
+        old, base["keywords"] = base.get("keywords") or [], list(for_lang(lang, terms))
+        if old != base["keywords"]:
+            print(f"search terms {lang}: {', '.join(old)} -> {', '.join(base['keywords'])}")
+    print(f"release notes and search terms for {len(sub.get('listings', {}))} listings")
     print(f"package: {msix.name} ({msix.stat().st_size // 1024} KB), replacing {len(sub['applicationPackages']) - 1}")
 
     if dry:

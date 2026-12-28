@@ -15,7 +15,10 @@ Center until localized Windows screenshots exist.
 Keyword choices come from Google Search Console queries per language
 (2026-11) and the App Store keyword fields in listing.json. Store limits:
 description 10,000 characters, features 200 each, up to 7 search terms of at
-most 30 characters and 21 words in total.
+most 30 characters and 21 words in total. A search term may not name another
+company's product: version 2.10.1 failed certification on 2026-12-28 under
+policy 10.1.3 for "airdrop for windows". store/msstore_submit.py sends the
+terms with every build, so this file is what the Store gets.
 """
 
 import csv
@@ -90,11 +93,11 @@ BIShare is not affiliated with Apple. AirDrop is a trademark of Apple Inc., used
     ],
     "terms": [
         "iphone to pc",
-        "airdrop for windows",
         "transfer photos iphone to pc",
         "android to pc",
         "send large files",
         "wifi file transfer",
+        "file sharing app",
     ],
     "notes": "Version 2.9.3\n\n• The window can now be resized and maximized.\n\nFree and open source under the Apache License 2.0.",
     "trailer": "BIShare: send files from your PC to any device",
@@ -145,7 +148,7 @@ BIShare tidak berafiliasi dengan Apple. AirDrop adalah merek dagang Apple Inc., 
     ],
     "terms": [
         "pindah foto iphone ke laptop",
-        "airdrop windows",
+        "iphone ke pc",
         "transfer file android ke pc",
         "kirim file besar",
         "transfer file wifi",
@@ -198,12 +201,12 @@ BIShare no está afiliado a Apple. AirDrop es una marca registrada de Apple Inc.
         "Arrastrar y soltar, y recepción en segundo plano desde la bandeja del sistema",
     ],
     "terms": [
-        "airdrop para windows",
         "pasar fotos iphone a pc",
+        "iphone a pc",
         "enviar archivos grandes",
         "transferir archivos",
         "android a pc",
-        "airdrop para pc",
+        "compartir archivos wifi",
         "compartir archivos",
     ],
     "notes": "Versión 2.9.3\n\n• Ahora la ventana se puede redimensionar y maximizar.\n\nGratis y de código abierto con la licencia Apache 2.0.",
@@ -254,9 +257,9 @@ BIShare n'est pas affilié à Apple. AirDrop est une marque d'Apple Inc., citée
         "Glisser-déposer, et réception en arrière-plan depuis la zone de notification",
     ],
     "terms": [
-        "airdrop pour pc",
-        "airdrop pour windows",
         "transférer photos iphone pc",
+        "iphone vers pc",
+        "importer photos iphone",
         "envoyer gros fichiers",
         "android vers pc",
         "partage de fichiers",
@@ -310,12 +313,13 @@ BIShare steht in keiner Verbindung zu Apple. AirDrop ist eine Marke der Apple In
         "Drag-and-drop und Empfang im Hintergrund über den Infobereich",
     ],
     "terms": [
-        "airdrop für windows",
         "fotos vom iphone auf pc",
+        "iphone auf pc",
         "große dateien senden",
         "große dateien versenden",
         "android auf pc",
         "dateien übertragen",
+        "dateien teilen",
     ],
     "notes": "Version 2.9.3\n\n• Das Fenster lässt sich jetzt in der Größe ändern und maximieren.\n\nKostenlos und Open Source unter der Apache License 2.0.",
     "trailer": "BIShare: Dateien vom PC an jedes Gerät senden",
@@ -365,9 +369,9 @@ O BIShare não tem afiliação com a Apple. AirDrop é uma marca registrada da A
         "Arrastar e soltar, e recebimento em segundo plano pela bandeja do sistema",
     ],
     "terms": [
-        "airdrop para pc",
-        "airdrop para windows",
         "transferir fotos iphone pc",
+        "iphone para pc",
+        "passar fotos para pc",
         "enviar arquivos grandes",
         "android para pc",
         "transferir arquivos",
@@ -420,13 +424,13 @@ BIShare не связан с Apple. AirDrop — товарный знак Apple 
         "Перетаскивание файлов и приём в фоне из области уведомлений",
     ],
     "terms": [
-        "airdrop для windows",
         "с iphone на компьютер",
         "передача файлов",
+        "передача файлов по wifi",
+        "отправка больших файлов",
         "большие файлы",
         "с android на пк",
         "обмен файлами",
-        "airdrop для пк",
     ],
     "notes": "Версия 2.9.3\n\n• Окно теперь можно изменять по размеру и разворачивать.\n\nБесплатно и с открытым исходным кодом под лицензией Apache 2.0.",
     "trailer": "BIShare: отправляйте файлы с ПК на любое устройство",
@@ -475,12 +479,12 @@ BIShareはAppleとは関係ありません。AirDropはApple Inc.の商標であ
         "ドラッグ＆ドロップ対応、システムトレイからバックグラウンド受信",
     ],
     "terms": [
-        "windows エアドロップ",
         "iphone 写真 パソコン 取り込み",
+        "iphone パソコン 転送",
         "android パソコン 転送",
+        "スマホ パソコン ファイル 転送",
         "大容量ファイル 送信",
         "ファイル共有アプリ",
-        "エアドロ windows",
         "iphone android 動画 送る",
     ],
     "notes": "バージョン 2.9.3\n\n• ウィンドウのサイズ変更と最大化ができるようになりました。\n\nApache License 2.0の無料オープンソースです。",
@@ -530,13 +534,13 @@ BIShare는 Apple과 관련이 없습니다. AirDrop은 Apple Inc.의 상표이�
         "드래그 앤 드롭, 시스템 트레이에서 백그라운드 수신",
     ],
     "terms": [
-        "에어드롭 윈도우",
         "아이폰 pc 파일 전송",
         "안드로이드 pc 파일 전송",
         "대용량 파일 전송",
         "와이파이 파일 전송",
+        "무료 파일 전송",
+        "사진 옮기기",
         "파일 공유",
-        "airdrop windows",
     ],
     "notes": "버전 2.9.3\n\n• 이제 창 크기를 조절하고 최대화할 수 있습니다.\n\nApache License 2.0 무료 오픈 소스입니다.",
     "trailer": "BIShare: PC에서 모든 기기로 파일 보내기",
@@ -586,8 +590,8 @@ BIShare 与 Apple 无关联。AirDrop 是 Apple Inc. 的商标，此处仅用于
     "terms": [
         "iphone传文件到电脑",
         "安卓传文件到电脑",
-        "隔空投送 windows",
-        "airdrop windows",
+        "手机照片传电脑",
+        "mac和windows互传文件",
         "大文件传输",
         "局域网传文件",
         "电脑手机互传",
@@ -639,8 +643,8 @@ BIShare 與 Apple 無關。AirDrop 是 Apple Inc. 的商標，此處僅用於說
     ],
     "terms": [
         "iphone傳檔案到電腦",
+        "iphone傳照片到電腦",
         "android傳檔案到電腦",
-        "airdrop windows",
         "大檔案傳輸",
         "區網傳檔",
         "手機電腦互傳",
@@ -693,12 +697,13 @@ BIShare का Apple से कोई संबंध नहीं है। Air
         "ड्रैग-एंड-ड्रॉप, और सिस्टम ट्रे से बैकग्राउंड में रिसीव",
     ],
     "terms": [
-        "airdrop for windows",
         "iphone to pc",
         "iphone se pc file transfer",
         "android to pc",
         "फ़ाइल ट्रांसफर",
         "file transfer app",
+        "send large files",
+        "photo transfer",
     ],
     "notes": "वर्ज़न 2.9.3\n\n• अब विंडो का साइज़ बदला और मैक्सिमाइज़ किया जा सकता है।\n\nApache License 2.0 के तहत मुफ़्त और ओपन सोर्स।",
     "trailer": "BIShare: PC से किसी भी डिवाइस पर फ़ाइलें भेजें",
@@ -747,13 +752,13 @@ BIShare غير تابع لشركة Apple. ‏AirDrop علامة تجارية ل�
         "السحب والإفلات، والاستقبال في الخلفية من شريط النظام",
     ],
     "terms": [
-        "airdrop للويندوز",
         "نقل ملفات الايفون للكمبيوتر",
+        "نقل الصور للكمبيوتر",
         "اندرويد إلى الكمبيوتر",
         "إرسال ملفات كبيرة",
+        "إرسال فيديو",
         "مشاركة الملفات",
         "نقل الملفات عبر wifi",
-        "airdrop للكمبيوتر",
     ],
     "notes": "الإصدار 2.9.3\n\n• أصبح بالإمكان الآن تغيير حجم النافذة وتكبيرها.\n\nمجاني ومفتوح المصدر بموجب ترخيص Apache 2.0.",
     "trailer": "BIShare: أرسل الملفات من الكمبيوتر إلى أي جهاز",
@@ -768,8 +773,34 @@ ROOT = "BIShare-msstore-import"  # the folder chosen in Partner Center
 SHARED_TEXT = ["DevStudio", "CopyrightTrademarkInformation"]
 
 
+# Product names of others that have no place in a search term (policy 10.1.3),
+# in every script a listing uses.
+OTHER_PRODUCTS = [
+    "airdrop", "air drop", "エアドロ", "에어드", "隔空投送", "аирдроп", "аэрдроп", "ايردروب", "إيردروب", "एयरड्रॉप",
+    "quick share", "nearby share", "phone link", "itunes", "icloud", "shareit", "xender", "zapya",
+    "localsend", "pairdrop", "snapdrop", "sharedrop", "send anywhere", "wetransfer", "dropbox", "google drive", "onedrive",
+]
+
+
+def terms_problem():
+    """Why the search terms cannot go out, or None."""
+    for lang, d in LISTINGS.items():
+        if len(d["terms"]) > 7 or len(set(d["terms"])) != len(d["terms"]):
+            return f"{lang}: {len(d['terms'])} search terms, 7 different ones at most"
+        for t in d["terms"]:
+            if len(t) > 30:
+                return f"{lang}: search term {t!r} is {len(t)} characters, 30 at most"
+            if name := next((n for n in OTHER_PRODUCTS if n in t.lower()), None):
+                return f"{lang}: search term {t!r} names another product ({name}), policy 10.1.3"
+        if (words := sum(len(t.split()) for t in d["terms"])) > 21:
+            return f"{lang}: {words} words in the search terms, 21 at most"
+    return None
+
+
 def check():
     """Fail loudly on anything Partner Center would refuse."""
+    if problem := terms_problem():
+        sys.exit(problem)
     for lang, d in LISTINGS.items():
         assert len(d["description"]) <= 10000, lang
         assert len(d["short"]) <= 1000, lang
@@ -777,11 +808,6 @@ def check():
         assert 1 <= len(d["features"]) <= 20, lang
         for f in d["features"]:
             assert len(f) <= 200, (lang, f)
-        assert len(d["terms"]) <= 7, lang
-        for t in d["terms"]:
-            assert len(t) <= 30, (lang, t)
-        words = sum(len(t.split()) for t in d["terms"])
-        assert words <= 21, (lang, words)
         assert "MIT" not in d["description"], lang
         assert "http" not in d["description"], lang  # no URLs allowed there
 
