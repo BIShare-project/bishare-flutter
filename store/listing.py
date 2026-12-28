@@ -14,7 +14,8 @@ macOS) and Google Play. Adapted from the games repo's store_listing.py.
 --check        limits (App Store name 30 / subtitle 30 / keywords 100 /
                promotional 170 / description 4000 / what's new 4000; Play
                title 30 / short 80 / full 4000 / what's new 500), keywords
-               that repeat the name or subtitle, spaces around commas, any
+               that repeat the name or subtitle, name another company's
+               product (App Store 2.3.7) or have spaces around commas, any
                "MIT" licence left in a description, and the Microsoft Store's
                own notes (msstore: this version, 1500 each) and search terms.
                Exits 1 on a problem.
@@ -61,7 +62,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from msstore_listing import terms_problem
+from msstore_listing import OTHER_PRODUCTS, terms_problem
 from msstore_submit import notes_problem
 
 HERE = pathlib.Path(__file__).parent
@@ -123,6 +124,9 @@ def check(listing: dict) -> int:
                 dup = sorted(set(kw.lower().split(",")) & (words(l["name"]) | words(l["subtitle"])))
                 if dup:
                     print(f"asc {loc} keywords repeat the name/subtitle: {dup}")
+                    bad += 1
+                if named := [n for n in OTHER_PRODUCTS if n in kw.lower()]:
+                    print(f"asc {loc} keywords name another product: {named}")
                     bad += 1
                 print(f"asc  {loc:8} name {len(l['name']):2} subtitle {len(l['subtitle']):2} keywords {len(kw):3} description {len(l['description']):4} whatsNew {len(l['whatsNew']):3}")
             else:
