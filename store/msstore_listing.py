@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Microsoft Store listing for BIShare, all languages, as Partner Center CSV.
 
-The listing goes in through "Import and export Store listings" (builds and
-release notes are submitted by store/msstore_submit.py from CI): export the
+New languages, titles and pictures go in through "Import and export Store
+listings" (builds, release notes, descriptions, features and search terms are
+submitted by store/msstore_submit.py from CI): export the
 CSV from Partner Center, run
 
     python3 store/msstore_listing.py <exported.csv> <out.csv>
@@ -18,7 +19,12 @@ description 10,000 characters, features 200 each, up to 7 search terms of at
 most 30 characters and 21 words in total. A search term may not name another
 company's product: version 2.10.1 failed certification on 2026-12-28 under
 policy 10.1.3 for "airdrop for windows". store/msstore_submit.py sends the
-terms with every build, so this file is what the Store gets.
+description, features and terms with every build, so this file is what the
+Store gets; titles, short descriptions and pictures still go in by CSV.
+
+On encryption, claim no more than the app does: BIShare to BIShare is X25519 +
+AES-256-GCM, the optional QUIC transport is TLS 1.3 instead, and a browser on
+the same network is not end-to-end encrypted.
 """
 
 import csv
@@ -63,7 +69,7 @@ IPHONE TO PC WITHOUT ITUNES OR A CABLE
 A USB cable only shows Windows your iPhone's photos. BIShare moves anything: videos at full size, photos in their original format, PDFs, documents, ZIP files and whole folders. Install BIShare on the iPhone and on the PC, join the same Wi-Fi, choose the files and tap your PC. It works the other way too: send from the PC to an iPhone, iPad or Android phone.
 
 FAST, LOCAL AND PRIVATE
-On the same Wi-Fi, devices find each other automatically and files move at router speed, straight from one device to the other. Nothing is recompressed: photos and videos arrive at full resolution with their original "Date modified". Every local transfer is end-to-end encrypted (X25519 key exchange, AES-256-GCM).
+On the same Wi-Fi, devices find each other automatically and files move at router speed, straight from one device to the other. Nothing is recompressed: photos and videos arrive at full resolution with their original "Date modified". Between two BIShare apps, files are end-to-end encrypted by default (X25519 key exchange, AES-256-GCM).
 
 SEND TO SOMEONE FAR AWAY
 Not on the same network? Create an encrypted link of up to 100 GB. The file is encrypted on your PC before upload, the link expires after 24 hours, and the recipient opens it in any browser — no app and no account needed.
@@ -86,7 +92,7 @@ BIShare is not affiliated with Apple. AirDrop is a trademark of Apple Inc., used
         "Android to PC, PC to Android, and Windows to Mac or Linux over Wi-Fi",
         "Transfers at local Wi-Fi speed; nothing is uploaded to the cloud",
         "Photos and videos keep full resolution, original format and Date modified",
-        "End-to-end encrypted with X25519 and AES-256-GCM",
+        "End-to-end encryption between BIShare apps: X25519 and AES-256-GCM",
         "Encrypted share links up to 100 GB, free; recipients only need a browser",
         "Rooms: one short code, several devices sharing at once",
         "Drag and drop, and keep receiving in the background from the system tray",
@@ -118,7 +124,7 @@ IPHONE KE PC TANPA ITUNES ATAU KABEL
 Lewat kabel USB, Windows hanya bisa melihat foto di iPhone. BIShare memindahkan apa saja: video ukuran penuh, foto dalam format aslinya, PDF, dokumen, file ZIP, dan seluruh folder. Pasang BIShare di iPhone dan di PC, sambungkan keduanya ke Wi-Fi yang sama, pilih file, lalu ketuk PC Anda. Arah sebaliknya juga bisa: kirim dari PC ke iPhone, iPad, atau HP Android.
 
 CEPAT, LOKAL, DAN PRIVAT
-Di Wi-Fi yang sama, perangkat saling menemukan secara otomatis dan file berpindah secepat router Anda, langsung dari satu perangkat ke perangkat lain. Tidak ada kompresi ulang: foto dan video tiba dengan resolusi penuh dan "Tanggal diubah" aslinya. Setiap transfer lokal terenkripsi end-to-end (pertukaran kunci X25519, AES-256-GCM).
+Di Wi-Fi yang sama, perangkat saling menemukan secara otomatis dan file berpindah secepat router Anda, langsung dari satu perangkat ke perangkat lain. Tidak ada kompresi ulang: foto dan video tiba dengan resolusi penuh dan "Tanggal diubah" aslinya. Di antara dua aplikasi BIShare, file terenkripsi end-to-end secara default (pertukaran kunci X25519, AES-256-GCM).
 
 KIRIM KE ORANG YANG JAUH
 Tidak di jaringan yang sama? Buat tautan terenkripsi hingga 100 GB. File dienkripsi di PC Anda sebelum diunggah, tautan kedaluwarsa setelah 24 jam, dan penerima cukup membukanya di browser — tanpa aplikasi dan tanpa akun.
@@ -141,7 +147,7 @@ BIShare tidak berafiliasi dengan Apple. AirDrop adalah merek dagang Apple Inc., 
         "Android ke PC, PC ke Android, serta Windows ke Mac atau Linux lewat Wi-Fi",
         "Transfer secepat Wi-Fi lokal; tidak ada yang diunggah ke cloud",
         "Foto dan video tetap resolusi penuh, format asli, dan Tanggal diubah aslinya",
-        "Terenkripsi end-to-end dengan X25519 dan AES-256-GCM",
+        "Enkripsi end-to-end antar aplikasi BIShare: X25519 dan AES-256-GCM",
         "Tautan berbagi terenkripsi hingga 100 GB, gratis; penerima cukup pakai browser",
         "Rooms: satu kode pendek, beberapa perangkat berbagi sekaligus",
         "Seret dan lepas, dan tetap menerima di latar belakang dari system tray",
@@ -172,7 +178,7 @@ DEL IPHONE AL PC SIN ITUNES NI CABLE
 Con un cable USB, Windows solo ve las fotos del iPhone. BIShare mueve cualquier cosa: vídeos a tamaño completo, fotos en su formato original, PDF, documentos, archivos ZIP y carpetas enteras. Instala BIShare en el iPhone y en el PC, conéctalos a la misma Wi-Fi, elige los archivos y toca tu PC. También funciona al revés: envía desde el PC a un iPhone, un iPad o un teléfono Android.
 
 RÁPIDO, LOCAL Y PRIVADO
-En la misma Wi-Fi, los dispositivos se encuentran solos y los archivos viajan a la velocidad del router, directamente de un dispositivo a otro. Nada se recomprime: fotos y vídeos llegan con su resolución completa y su "Fecha de modificación" original. Cada transferencia local está cifrada de extremo a extremo (intercambio de claves X25519, AES-256-GCM).
+En la misma Wi-Fi, los dispositivos se encuentran solos y los archivos viajan a la velocidad del router, directamente de un dispositivo a otro. Nada se recomprime: fotos y vídeos llegan con su resolución completa y su "Fecha de modificación" original. Entre dos apps BIShare, los archivos van cifrados de extremo a extremo de forma predeterminada (intercambio de claves X25519, AES-256-GCM).
 
 ENVÍA A QUIEN ESTÁ LEJOS
 ¿No están en la misma red? Crea un enlace cifrado de hasta 100 GB. El archivo se cifra en tu PC antes de subirse, el enlace caduca a las 24 horas y quien lo recibe lo abre en cualquier navegador, sin app y sin cuenta.
@@ -195,7 +201,7 @@ BIShare no está afiliado a Apple. AirDrop es una marca registrada de Apple Inc.
         "De Android al PC, del PC a Android y de Windows a Mac o Linux por Wi-Fi",
         "Transferencias a la velocidad de tu Wi-Fi; nada se sube a la nube",
         "Fotos y vídeos con resolución completa, formato original y fecha de modificación",
-        "Cifrado de extremo a extremo con X25519 y AES-256-GCM",
+        "Cifrado de extremo a extremo entre apps BIShare: X25519 y AES-256-GCM",
         "Enlaces cifrados de hasta 100 GB, gratis; basta con un navegador para recibir",
         "Salas: un código corto y varios dispositivos compartiendo a la vez",
         "Arrastrar y soltar, y recepción en segundo plano desde la bandeja del sistema",
@@ -228,7 +234,7 @@ DE L'IPHONE AU PC SANS ITUNES NI CÂBLE
 Avec un câble USB, Windows ne voit que les photos de l'iPhone. BIShare transfère tout : vidéos en taille réelle, photos dans leur format d'origine, PDF, documents, fichiers ZIP et dossiers entiers. Installez BIShare sur l'iPhone et sur le PC, connectez-les au même Wi-Fi, choisissez les fichiers et touchez votre PC. Ça marche aussi dans l'autre sens : envoyez du PC vers un iPhone, un iPad ou un téléphone Android.
 
 RAPIDE, LOCAL ET PRIVÉ
-Sur le même Wi-Fi, les appareils se trouvent automatiquement et les fichiers passent à la vitesse du routeur, directement d'un appareil à l'autre. Rien n'est recompressé : photos et vidéos arrivent en pleine résolution, avec leur « Date de modification » d'origine. Chaque transfert local est chiffré de bout en bout (échange de clés X25519, AES-256-GCM).
+Sur le même Wi-Fi, les appareils se trouvent automatiquement et les fichiers passent à la vitesse du routeur, directement d'un appareil à l'autre. Rien n'est recompressé : photos et vidéos arrivent en pleine résolution, avec leur « Date de modification » d'origine. Entre deux applications BIShare, les fichiers sont chiffrés de bout en bout par défaut (échange de clés X25519, AES-256-GCM).
 
 ENVOYEZ À QUELQU'UN DE LOIN
 Pas sur le même réseau ? Créez un lien chiffré jusqu'à 100 Go. Le fichier est chiffré sur votre PC avant l'envoi, le lien expire au bout de 24 heures et le destinataire l'ouvre dans n'importe quel navigateur, sans application ni compte.
@@ -251,7 +257,7 @@ BIShare n'est pas affilié à Apple. AirDrop est une marque d'Apple Inc., citée
         "Android vers PC, PC vers Android, et Windows vers Mac ou Linux par Wi-Fi",
         "Transferts à la vitesse de votre Wi-Fi ; rien n'est envoyé dans le cloud",
         "Photos et vidéos en pleine résolution, format d'origine et date de modification conservés",
-        "Chiffrement de bout en bout avec X25519 et AES-256-GCM",
+        "Chiffrement de bout en bout entre applications BIShare : X25519 et AES-256-GCM",
         "Liens chiffrés jusqu'à 100 Go, gratuits ; un navigateur suffit pour recevoir",
         "Salons : un code court, plusieurs appareils qui partagent en même temps",
         "Glisser-déposer, et réception en arrière-plan depuis la zone de notification",
@@ -284,7 +290,7 @@ VOM IPHONE AUF DEN PC OHNE ITUNES ODER KABEL
 Per USB-Kabel sieht Windows nur die Fotos des iPhones. BIShare überträgt alles: Videos in voller Größe, Fotos im Originalformat, PDFs, Dokumente, ZIP-Dateien und ganze Ordner. Installieren Sie BIShare auf dem iPhone und dem PC, verbinden Sie beide mit demselben WLAN, wählen Sie die Dateien aus und tippen Sie auf Ihren PC. Auch umgekehrt: Senden Sie vom PC an ein iPhone, iPad oder Android-Handy.
 
 SCHNELL, LOKAL UND PRIVAT
-Im selben WLAN finden sich die Geräte automatisch, und Dateien werden mit Router-Geschwindigkeit direkt von Gerät zu Gerät übertragen. Nichts wird neu komprimiert: Fotos und Videos kommen in voller Auflösung und mit ihrem ursprünglichen Änderungsdatum an. Jede lokale Übertragung ist Ende-zu-Ende-verschlüsselt (X25519-Schlüsselaustausch, AES-256-GCM).
+Im selben WLAN finden sich die Geräte automatisch, und Dateien werden mit Router-Geschwindigkeit direkt von Gerät zu Gerät übertragen. Nichts wird neu komprimiert: Fotos und Videos kommen in voller Auflösung und mit ihrem ursprünglichen Änderungsdatum an. Zwischen zwei BIShare-Apps sind Dateien standardmäßig Ende-zu-Ende-verschlüsselt (X25519-Schlüsselaustausch, AES-256-GCM).
 
 GROSSE DATEIEN AN JEMANDEN IN DER FERNE SENDEN
 Nicht im selben Netzwerk? Erstellen Sie einen verschlüsselten Link für bis zu 100 GB. Die Datei wird vor dem Hochladen auf Ihrem PC verschlüsselt, der Link läuft nach 24 Stunden ab, und der Empfänger öffnet ihn in jedem Browser – ohne App und ohne Konto.
@@ -307,7 +313,7 @@ BIShare steht in keiner Verbindung zu Apple. AirDrop ist eine Marke der Apple In
         "Android auf PC, PC auf Android und Windows auf Mac oder Linux per WLAN",
         "Übertragung mit WLAN-Geschwindigkeit; nichts wird in die Cloud hochgeladen",
         "Fotos und Videos behalten volle Auflösung, Originalformat und Änderungsdatum",
-        "Ende-zu-Ende-verschlüsselt mit X25519 und AES-256-GCM",
+        "Ende-zu-Ende-Verschlüsselung zwischen BIShare-Apps: X25519 und AES-256-GCM",
         "Verschlüsselte Links bis 100 GB, kostenlos; zum Empfangen genügt ein Browser",
         "Räume: ein kurzer Code, mehrere Geräte teilen gleichzeitig",
         "Drag-and-drop und Empfang im Hintergrund über den Infobereich",
@@ -340,7 +346,7 @@ DO IPHONE PARA O PC SEM ITUNES NEM CABO
 Pelo cabo USB, o Windows só enxerga as fotos do iPhone. O BIShare transfere tudo: vídeos em tamanho original, fotos no formato original, PDFs, documentos, arquivos ZIP e pastas inteiras. Instale o BIShare no iPhone e no PC, conecte os dois ao mesmo Wi-Fi, escolha os arquivos e toque no seu PC. Também funciona ao contrário: envie do PC para um iPhone, iPad ou celular Android.
 
 RÁPIDO, LOCAL E PRIVADO
-No mesmo Wi-Fi, os aparelhos se encontram sozinhos e os arquivos passam na velocidade do roteador, direto de um aparelho para o outro. Nada é recomprimido: fotos e vídeos chegam com resolução total e a "Data de modificação" original. Toda transferência local tem criptografia de ponta a ponta (troca de chaves X25519, AES-256-GCM).
+No mesmo Wi-Fi, os aparelhos se encontram sozinhos e os arquivos passam na velocidade do roteador, direto de um aparelho para o outro. Nada é recomprimido: fotos e vídeos chegam com resolução total e a "Data de modificação" original. Entre dois apps BIShare, os arquivos têm criptografia de ponta a ponta por padrão (troca de chaves X25519, AES-256-GCM).
 
 ENVIE PARA QUEM ESTÁ LONGE
 Não estão na mesma rede? Crie um link criptografado de até 100 GB. O arquivo é criptografado no seu PC antes do envio, o link expira em 24 horas e quem recebe abre em qualquer navegador, sem app e sem conta.
@@ -363,7 +369,7 @@ O BIShare não tem afiliação com a Apple. AirDrop é uma marca registrada da A
         "Android para PC, PC para Android e Windows para Mac ou Linux pelo Wi-Fi",
         "Transferências na velocidade do seu Wi-Fi; nada vai para a nuvem",
         "Fotos e vídeos com resolução total, formato original e data de modificação",
-        "Criptografia de ponta a ponta com X25519 e AES-256-GCM",
+        "Criptografia de ponta a ponta entre apps BIShare: X25519 e AES-256-GCM",
         "Links criptografados de até 100 GB, grátis; para receber basta um navegador",
         "Salas: um código curto, vários aparelhos compartilhando ao mesmo tempo",
         "Arrastar e soltar, e recebimento em segundo plano pela bandeja do sistema",
@@ -395,7 +401,7 @@ LISTINGS["ru"] = {
 По USB-кабелю Windows видит только фотографии iPhone. BIShare передаёт всё: видео в полном размере, фото в исходном формате, PDF, документы, ZIP-архивы и целые папки. Установите BIShare на iPhone и на ПК, подключите их к одной сети Wi-Fi, выберите файлы и нажмите на свой ПК. В обратную сторону тоже работает: отправляйте с ПК на iPhone, iPad или Android-смартфон.
 
 БЫСТРО, ЛОКАЛЬНО И ПРИВАТНО
-В одной сети Wi-Fi устройства находят друг друга автоматически, а файлы идут напрямую с устройства на устройство со скоростью роутера. Ничего не пережимается: фото и видео приходят в полном разрешении и с исходной датой изменения. Каждая локальная передача защищена сквозным шифрованием (обмен ключами X25519, AES-256-GCM).
+В одной сети Wi-Fi устройства находят друг друга автоматически, а файлы идут напрямую с устройства на устройство со скоростью роутера. Ничего не пережимается: фото и видео приходят в полном разрешении и с исходной датой изменения. Между двумя приложениями BIShare файлы по умолчанию защищены сквозным шифрованием (обмен ключами X25519, AES-256-GCM).
 
 ОТПРАВКА НА РАССТОЯНИЕ
 Не в одной сети? Создайте зашифрованную ссылку до 100 ГБ. Файл шифруется на вашем ПК до загрузки, ссылка действует 24 часа, а получатель открывает её в любом браузере — без приложения и без аккаунта.
@@ -418,7 +424,7 @@ BIShare не связан с Apple. AirDrop — товарный знак Apple 
         "С Android на ПК, с ПК на Android, с Windows на Mac или Linux по Wi-Fi",
         "Скорость вашего Wi-Fi; ничего не загружается в облако",
         "Фото и видео сохраняют полное разрешение, исходный формат и дату изменения",
-        "Сквозное шифрование X25519 и AES-256-GCM",
+        "Сквозное шифрование между приложениями BIShare: X25519 и AES-256-GCM",
         "Зашифрованные ссылки до 100 ГБ бесплатно; получателю нужен только браузер",
         "Комнаты: один короткий код, несколько устройств обмениваются одновременно",
         "Перетаскивание файлов и приём в фоне из области уведомлений",
@@ -450,7 +456,7 @@ iTunesもケーブルも不要でiPhoneからPCへ
 USBケーブルでは、WindowsからはiPhoneの写真しか見えません。BIShareなら何でも送れます。フルサイズの動画、元の形式のままの写真、PDF、書類、ZIPファイル、フォルダごと。iPhoneとPCにBIShareを入れて同じWi-Fiにつなぎ、ファイルを選んでPCをタップするだけ。逆方向も同じく、PCからiPhone、iPad、Androidスマホへ送れます。
 
 速く、ローカルで、プライベート
-同じWi-Fiなら端末どうしが自動で見つかり、ファイルはルーターの速度で端末から端末へ直接届きます。再圧縮は一切なし。写真や動画はフル解像度のまま、元の「更新日時」も保たれます。ローカル転送はすべてエンドツーエンドで暗号化されます（X25519鍵交換、AES-256-GCM）。
+同じWi-Fiなら端末どうしが自動で見つかり、ファイルはルーターの速度で端末から端末へ直接届きます。再圧縮は一切なし。写真や動画はフル解像度のまま、元の「更新日時」も保たれます。BIShareアプリどうしの転送は、標準でエンドツーエンド暗号化されます（X25519鍵交換、AES-256-GCM）。
 
 離れた相手にも送れる
 同じネットワークにいない相手には、最大100GBの暗号化リンクを作成。ファイルはアップロード前にPC上で暗号化され、リンクは24時間で期限切れになります。受け取る側はブラウザで開くだけで、アプリもアカウントも不要です。
@@ -473,7 +479,7 @@ BIShareはAppleとは関係ありません。AirDropはApple Inc.の商標であ
         "AndroidからPC、PCからAndroid、WindowsからMac・LinuxへWi-Fiで転送",
         "Wi-Fiの速度でそのまま転送。クラウドには何もアップロードしません",
         "写真や動画はフル解像度・元の形式・更新日時をそのまま保持",
-        "X25519とAES-256-GCMによるエンドツーエンド暗号化",
+        "BIShareアプリ間のエンドツーエンド暗号化（X25519とAES-256-GCM）",
         "最大100GBの暗号化リンクが無料。受け取りはブラウザだけでOK",
         "ルーム：短いコードひとつで複数の端末が同時に共有",
         "ドラッグ＆ドロップ対応、システムトレイからバックグラウンド受信",
@@ -505,7 +511,7 @@ iTunes나 케이블 없이 아이폰에서 PC로
 USB 케이블로 연결하면 Windows에서는 아이폰 사진만 보입니다. BIShare는 무엇이든 옮깁니다. 원본 크기 동영상, 원본 형식 사진, PDF, 문서, ZIP 파일, 폴더 전체까지. 아이폰과 PC에 BIShare를 설치하고 같은 Wi-Fi에 연결한 뒤 파일을 골라 PC를 탭하세요. 반대 방향도 됩니다. PC에서 아이폰, 아이패드, 안드로이드 폰으로 보낼 수 있습니다.
 
 빠르고, 로컬이며, 비공개
-같은 Wi-Fi에서는 기기가 서로를 자동으로 찾고, 파일은 공유기 속도로 기기에서 기기로 바로 전송됩니다. 재압축은 없습니다. 사진과 동영상은 원본 해상도와 원래의 '수정한 날짜' 그대로 도착합니다. 모든 로컬 전송은 종단 간 암호화됩니다(X25519 키 교환, AES-256-GCM).
+같은 Wi-Fi에서는 기기가 서로를 자동으로 찾고, 파일은 공유기 속도로 기기에서 기기로 바로 전송됩니다. 재압축은 없습니다. 사진과 동영상은 원본 해상도와 원래의 '수정한 날짜' 그대로 도착합니다. BIShare 앱끼리 주고받는 파일은 기본으로 종단 간 암호화됩니다(X25519 키 교환, AES-256-GCM).
 
 멀리 있는 사람에게도 전송
 같은 네트워크가 아닌가요? 최대 100GB의 암호화 링크를 만드세요. 파일은 업로드 전에 PC에서 암호화되고, 링크는 24시간 후 만료되며, 받는 사람은 어떤 브라우저에서든 앱이나 계정 없이 열 수 있습니다.
@@ -528,7 +534,7 @@ BIShare는 Apple과 관련이 없습니다. AirDrop은 Apple Inc.의 상표이�
         "안드로이드↔PC, Windows에서 Mac·Linux로 Wi-Fi 전송",
         "Wi-Fi 속도로 전송, 클라우드에 아무것도 올리지 않음",
         "사진·동영상의 원본 해상도, 형식, 수정한 날짜 유지",
-        "X25519와 AES-256-GCM 종단 간 암호화",
+        "BIShare 앱 간 종단 간 암호화: X25519와 AES-256-GCM",
         "최대 100GB 암호화 링크 무료, 받는 사람은 브라우저만 있으면 됨",
         "룸: 짧은 코드 하나로 여러 기기가 동시에 공유",
         "드래그 앤 드롭, 시스템 트레이에서 백그라운드 수신",
@@ -559,7 +565,7 @@ iPhone 传电脑，无需 iTunes 和数据线
 用 USB 数据线连接时，Windows 只能看到 iPhone 里的照片。BIShare 什么都能传：原尺寸视频、原格式照片、PDF、文档、ZIP 文件，甚至整个文件夹。在 iPhone 和电脑上安装 BIShare，连接同一 Wi-Fi，选好文件，点一下你的电脑即可。反过来也一样：从电脑发到 iPhone、iPad 或安卓手机。
 
 快速、本地、私密
-在同一 Wi-Fi 下，设备会自动发现彼此，文件以路由器速度在设备之间直接传输。不做任何二次压缩：照片和视频以原始分辨率到达，并保留原来的"修改日期"。每次本地传输都经过端到端加密（X25519 密钥交换，AES-256-GCM）。
+在同一 Wi-Fi 下，设备会自动发现彼此，文件以路由器速度在设备之间直接传输。不做任何二次压缩：照片和视频以原始分辨率到达，并保留原来的"修改日期"。两个 BIShare 应用之间传输的文件默认经过端到端加密（X25519 密钥交换，AES-256-GCM）。
 
 远程发送
 不在同一网络？创建最大 100 GB 的加密链接。文件在上传前于你的电脑上加密，链接 24 小时后失效，对方用任意浏览器即可打开，无需安装应用，也无需账号。
@@ -582,7 +588,7 @@ BIShare 与 Apple 无关联。AirDrop 是 Apple Inc. 的商标，此处仅用于
         "安卓与电脑互传，Windows 也能通过 Wi-Fi 传到 Mac 或 Linux",
         "以 Wi-Fi 速度传输，不上传任何内容到云端",
         "照片和视频保留原始分辨率、格式和修改日期",
-        "X25519 与 AES-256-GCM 端到端加密",
+        "BIShare 应用之间端到端加密：X25519 与 AES-256-GCM",
         "免费加密链接最大 100 GB，对方只需浏览器即可接收",
         "房间：一个短码，多台设备同时分享",
         "支持拖放，系统托盘后台接收",
@@ -613,7 +619,7 @@ iPhone 傳電腦，不用 iTunes 也不用傳輸線
 用 USB 傳輸線連接時，Windows 只看得到 iPhone 裡的照片。BIShare 什麼都能傳：原尺寸影片、原始格式照片、PDF、文件、ZIP 檔，甚至整個資料夾。在 iPhone 和電腦上安裝 BIShare，連上同一個 Wi-Fi，選好檔案，點一下你的電腦就完成。反方向也一樣：從電腦傳到 iPhone、iPad 或 Android 手機。
 
 快速、本機、私密
-在同一個 Wi-Fi 下，裝置會自動找到彼此，檔案以路由器速度在裝置之間直接傳送。完全不會重新壓縮：照片和影片以原始解析度送達，並保留原本的「修改日期」。每次本機傳輸都採用端對端加密（X25519 金鑰交換、AES-256-GCM）。
+在同一個 Wi-Fi 下，裝置會自動找到彼此，檔案以路由器速度在裝置之間直接傳送。完全不會重新壓縮：照片和影片以原始解析度送達，並保留原本的「修改日期」。兩個 BIShare App 之間傳送的檔案預設採用端對端加密（X25519 金鑰交換、AES-256-GCM）。
 
 遠端傳送
 不在同一個網路？建立最大 100 GB 的加密連結。檔案會在上傳前於你的電腦上加密，連結 24 小時後失效，對方用任何瀏覽器就能開啟，不必安裝 App，也不需要帳號。
@@ -636,7 +642,7 @@ BIShare 與 Apple 無關。AirDrop 是 Apple Inc. 的商標，此處僅用於說
         "Android 與電腦互傳，Windows 也能透過 Wi-Fi 傳到 Mac 或 Linux",
         "以 Wi-Fi 速度傳輸，不會上傳任何內容到雲端",
         "照片和影片保留原始解析度、格式和修改日期",
-        "X25519 與 AES-256-GCM 端對端加密",
+        "BIShare App 之間端對端加密：X25519 與 AES-256-GCM",
         "免費加密連結最大 100 GB，對方只需瀏覽器即可接收",
         "房間：一組短代碼，多台裝置同時分享",
         "支援拖放，系統匣背景接收",
@@ -668,7 +674,7 @@ iTunes या केबल के बिना iPhone से PC
 USB केबल से Windows को iPhone की सिर्फ़ फ़ोटो दिखती हैं। BIShare सब कुछ भेजता है: पूरे साइज़ के वीडियो, ओरिजिनल फ़ॉर्मैट में फ़ोटो, PDF, दस्तावेज़, ZIP फ़ाइलें और पूरे फ़ोल्डर। iPhone और PC पर BIShare इंस्टॉल करें, दोनों को एक ही Wi-Fi से जोड़ें, फ़ाइलें चुनें और अपने PC पर टैप करें। उल्टी दिशा में भी काम करता है: PC से iPhone, iPad या Android फ़ोन पर भेजें।
 
 तेज़, लोकल और प्राइवेट
-एक ही Wi-Fi पर डिवाइस अपने-आप एक-दूसरे को ढूँढ लेते हैं और फ़ाइलें राउटर की स्पीड से सीधे एक डिवाइस से दूसरे पर जाती हैं। कुछ भी दोबारा कंप्रेस नहीं होता: फ़ोटो और वीडियो पूरे रेज़ोल्यूशन और ओरिजिनल "बदलाव की तारीख" के साथ पहुँचते हैं। हर लोकल ट्रांसफ़र एंड-टू-एंड एन्क्रिप्टेड है (X25519 की एक्सचेंज, AES-256-GCM)।
+एक ही Wi-Fi पर डिवाइस अपने-आप एक-दूसरे को ढूँढ लेते हैं और फ़ाइलें राउटर की स्पीड से सीधे एक डिवाइस से दूसरे पर जाती हैं। कुछ भी दोबारा कंप्रेस नहीं होता: फ़ोटो और वीडियो पूरे रेज़ोल्यूशन और ओरिजिनल "बदलाव की तारीख" के साथ पहुँचते हैं। दो BIShare ऐप के बीच फ़ाइलें डिफ़ॉल्ट रूप से एंड-टू-एंड एन्क्रिप्टेड रहती हैं (X25519 की एक्सचेंज, AES-256-GCM)।
 
 दूर बैठे व्यक्ति को भेजें
 एक ही नेटवर्क पर नहीं हैं? 100 GB तक का एन्क्रिप्टेड लिंक बनाएँ। फ़ाइल अपलोड से पहले आपके PC पर एन्क्रिप्ट होती है, लिंक 24 घंटे बाद ख़त्म हो जाता है, और पाने वाला उसे किसी भी ब्राउज़र में खोल सकता है — न ऐप चाहिए, न अकाउंट।
@@ -691,7 +697,7 @@ BIShare का Apple से कोई संबंध नहीं है। Air
         "Android से PC, PC से Android और Windows से Mac या Linux पर Wi-Fi से",
         "Wi-Fi की स्पीड से ट्रांसफ़र; क्लाउड पर कुछ भी अपलोड नहीं होता",
         "फ़ोटो और वीडियो का पूरा रेज़ोल्यूशन, ओरिजिनल फ़ॉर्मैट और तारीख बनी रहती है",
-        "X25519 और AES-256-GCM से एंड-टू-एंड एन्क्रिप्शन",
+        "BIShare ऐप के बीच एंड-टू-एंड एन्क्रिप्शन: X25519 और AES-256-GCM",
         "100 GB तक के एन्क्रिप्टेड लिंक मुफ़्त; पाने वाले को सिर्फ़ ब्राउज़र चाहिए",
         "रूम्स: एक छोटा कोड, कई डिवाइस एक साथ शेयर करें",
         "ड्रैग-एंड-ड्रॉप, और सिस्टम ट्रे से बैकग्राउंड में रिसीव",
@@ -723,7 +729,7 @@ LISTINGS["ar"] = {
 عبر كابل USB لا يرى ويندوز من الآيفون إلا الصور. أما BIShare فينقل كل شيء: الفيديوهات بحجمها الكامل، والصور بصيغتها الأصلية، وملفات PDF والمستندات وملفات ZIP ومجلدات كاملة. ثبّت BIShare على الآيفون والكمبيوتر، واتصل بشبكة Wi-Fi نفسها، واختر الملفات ثم اضغط على جهازك. ويعمل في الاتجاه المعاكس أيضًا: أرسل من الكمبيوتر إلى آيفون أو آيباد أو هاتف أندرويد.
 
 سريع ومحلي وخاص
-على شبكة Wi-Fi نفسها تتعرّف الأجهزة على بعضها تلقائيًا، وتنتقل الملفات بسرعة الراوتر مباشرة من جهاز إلى آخر. لا يُعاد ضغط أي شيء: تصل الصور والفيديوهات بدقتها الكاملة مع "تاريخ التعديل" الأصلي. كل نقل محلي مشفّر من طرف إلى طرف (تبادل مفاتيح X25519، وAES-256-GCM).
+على شبكة Wi-Fi نفسها تتعرّف الأجهزة على بعضها تلقائيًا، وتنتقل الملفات بسرعة الراوتر مباشرة من جهاز إلى آخر. لا يُعاد ضغط أي شيء: تصل الصور والفيديوهات بدقتها الكاملة مع "تاريخ التعديل" الأصلي. بين تطبيقَي BIShare تُشفَّر الملفات افتراضيًا من طرف إلى طرف (تبادل مفاتيح X25519، وAES-256-GCM).
 
 أرسل إلى من هو بعيد
 لستما على الشبكة نفسها؟ أنشئ رابطًا مشفّرًا حتى 100 جيجابايت. يُشفَّر الملف على جهازك قبل رفعه، وتنتهي صلاحية الرابط بعد 24 ساعة، ويفتحه المستلم في أي متصفح دون تطبيق ودون حساب.
@@ -746,7 +752,7 @@ BIShare غير تابع لشركة Apple. ‏AirDrop علامة تجارية ل�
         "من أندرويد إلى الكمبيوتر والعكس، ومن ويندوز إلى Mac أو Linux عبر Wi-Fi",
         "نقل بسرعة شبكة Wi-Fi، ولا يُرفع أي شيء إلى السحابة",
         "تحتفظ الصور والفيديوهات بدقتها الكاملة وصيغتها الأصلية وتاريخ تعديلها",
-        "تشفير من طرف إلى طرف باستخدام X25519 وAES-256-GCM",
+        "تشفير من طرف إلى طرف بين تطبيقات BIShare: X25519 وAES-256-GCM",
         "روابط مشفّرة حتى 100 جيجابايت مجانًا، ويكفي المستلم متصفح",
         "الغرف: رمز قصير واحد لمشاركة عدة أجهزة في الوقت نفسه",
         "السحب والإفلات، والاستقبال في الخلفية من شريط النظام",

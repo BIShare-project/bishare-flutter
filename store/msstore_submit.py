@@ -10,19 +10,19 @@ app added to Partner Center with the Manager role) and MSSTORE_PRODUCT_ID.
 What it does: a new submission (a copy of the last published one), the old
 packages out and <store.msix> in, the release notes of every listing from
 listing.json `msstore.whatsNew` (Windows has its own text: the phone notes name
-things a PC does not have), the search terms of every listing from
-msstore_listing.py, then the commit; it waits for the Store to accept the
+things a PC does not have), the description, features and search terms of every
+listing from msstore_listing.py, then the commit; it waits for the Store to accept the
 package. With --dry-run it only reads: it prints what it would send.
 --no-commit leaves the submission as a draft in Partner Center.
 
-The search terms have to be sent each time: a new submission copies the last
-published one, so terms the Store has refused come back unless they are
-replaced here.
+Those texts have to be sent each time: a new submission copies the last
+published one, so search terms the Store has refused come back unless they are
+replaced here. Every line that differs from the published listing is printed.
 
 A submission the Store is still working on (certification, publishing) cannot
 be replaced: the script stops and says so. A draft left in Partner Center is
 replaced. It also stops, before anything is written, when `msstore.version` is
-not this release, a Store language has no notes or search terms, or a search
+not this release, a Store language has no notes or listing text, or a search
 term breaks a Store rule.
 """
 
@@ -99,6 +99,15 @@ def for_lang(listing_lang: str, by_lang: dict):
     return by_lang.get(lang) or by_lang.get(special.get(lang) or lang.split("-")[0])
 
 
+def print_changes(lang: str, field: str, old, new) -> None:
+    """The lines of a listing text that go out and come in."""
+    was, now = (v.splitlines() if isinstance(v, str) else list(v or []) for v in (old, new))
+    for sign, lines, other in (("-", was, now), ("+", now, was)):
+        for line in lines:
+            if line.strip() and line not in other:
+                print(f"{lang} {field} {sign} {line}")
+
+
 def main() -> int:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     dry, commit = "--dry-run" in sys.argv, "--no-commit" not in sys.argv
@@ -117,7 +126,7 @@ def main() -> int:
     if problem := msstore_listing.terms_problem():
         sys.exit(f"msstore_listing.py {problem}")
     notes = listing["msstore"]["whatsNew"]
-    terms = {lang: d["terms"] for lang, d in msstore_listing.LISTINGS.items()}
+    texts = msstore_listing.LISTINGS
 
     tok = token()
     app_id = env("MSSTORE_PRODUCT_ID")
@@ -126,9 +135,9 @@ def main() -> int:
     missing = [lang for lang in published.get("listings", {}) if not for_lang(lang, notes)]
     if missing:
         sys.exit(f"no Windows release notes for {', '.join(missing)}: add them to listing.json msstore.whatsNew")
-    missing = [lang for lang in published.get("listings", {}) if not for_lang(lang, terms)]
+    missing = [lang for lang in published.get("listings", {}) if not for_lang(lang, texts)]
     if missing:
-        sys.exit(f"no search terms for {', '.join(missing)}: add them to msstore_listing.py")
+        sys.exit(f"no listing text for {', '.join(missing)}: add it to msstore_listing.py")
     pending = app.get("pendingApplicationSubmission")
     if pending:
         status = call(tok, "GET", f"{app_id}/submissions/{pending['id']}/status").get("status")
@@ -147,10 +156,12 @@ def main() -> int:
     for lang, l in sub.get("listings", {}).items():
         base = l["baseListing"]
         base["releaseNotes"] = for_lang(lang, notes)
-        old, base["keywords"] = base.get("keywords") or [], list(for_lang(lang, terms))
-        if old != base["keywords"]:
-            print(f"search terms {lang}: {', '.join(old)} -> {', '.join(base['keywords'])}")
-    print(f"release notes and search terms for {len(sub.get('listings', {}))} listings")
+        text = for_lang(lang, texts)
+        for field, new in (("description", text["description"]), ("features", list(text["features"])),
+                           ("keywords", list(text["terms"]))):
+            print_changes(lang, field, base.get(field), new)
+            base[field] = new
+    print(f"release notes, descriptions, features and search terms for {len(sub.get('listings', {}))} listings")
     print(f"package: {msix.name} ({msix.stat().st_size // 1024} KB), replacing {len(sub['applicationPackages']) - 1}")
 
     if dry:
